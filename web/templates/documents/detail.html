@@ -18,7 +18,7 @@
         <a class="t-btn t-btn-ghost" target="_blank" rel="noopener" href="{{ doc.link_oficial }}">Ver no IOMAT</a>
       {% endif %}
       {% if doc.caminho_pdf %}
-        <a class="t-btn t-btn-ghost" target="_blank" href="/media/{{ doc.caminho_pdf }}">PDF em nova aba</a>
+        <a class="t-btn t-btn-ghost" target="_blank" href="{% url 'documents:pagina_pdf' doc.id doc.pagina %}">PDF em nova aba</a>
       {% endif %}
       {% if doc.precisa_revisao_manual %}
         <a class="t-btn t-btn-ghost" href="{% url 'reviews:review' doc.id %}">Abrir na fila de revisao</a>

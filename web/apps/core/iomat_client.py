@@ -1,6 +1,7 @@
 """Cliente HTTP para a API publica do IOMAT (transparencia). Esqueleto para Fase B."""
 from __future__ import annotations
 
+import os
 import time
 import urllib.parse
 from dataclasses import dataclass
@@ -121,6 +122,13 @@ def baixar_pdf(tipo_edicao: int, edicao_id: str, pagina: int, destino: str) -> b
         return False
     with open(destino, "wb") as fh:
         fh.write(res.content)
+    # Em producao o Nginx (www-data) serve /media/; o arquivo foi escrito pelo
+    # gunicorn (iomat). Garante que o Nginx consiga ler, senao da 403 e o
+    # visor mostra "Erro ao renderizar o PDF".
+    try:
+        os.chmod(destino, 0o644)
+    except OSError:
+        pass
     return True
 
 
