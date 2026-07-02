@@ -1,4 +1,6 @@
 from django import forms
+from django.core.exceptions import ValidationError
+from django.core.validators import URLValidator
 
 from .models import UserProfile
 
@@ -9,12 +11,18 @@ class DeveloperForm(forms.Form):
         choices=UserProfile.Provider.choices,
         widget=forms.RadioSelect,
     )
-    openwebui_base_url = forms.URLField(
+    # CharField (nao URLField) + TextInput (nao type=url): a validacao nativa do
+    # navegador num campo type=url ESCONDIDO (provider=OpenAI) travava o submit
+    # quando o autofill punha lixo aqui ("invalid form control is not focusable").
+    # A URL e validada no clean() SO quando o provider e OpenWebUI.
+    openwebui_base_url = forms.CharField(
         label="URL base do OpenWebUI",
         required=False,
-        widget=forms.URLInput(attrs={
+        widget=forms.TextInput(attrs={
             "placeholder": "https://openwebui.exemplo.com",
             "class": "form-input",
+            "autocomplete": "off",
+            "inputmode": "url",
         }),
         help_text="Somente para OpenWebUI. Ex.: https://seu-servidor/ (sem /api no final).",
     )
@@ -42,6 +50,19 @@ class DeveloperForm(forms.Form):
     def clean(self):
         cleaned = super().clean()
         provider = cleaned.get("provider")
-        if provider == UserProfile.Provider.OPENWEBUI and not cleaned.get("openwebui_base_url"):
-            self.add_error("openwebui_base_url", "Obrigatorio para OpenWebUI.")
+        base_url = (cleaned.get("openwebui_base_url") or "").strip()
+        if provider == UserProfile.Provider.OPENWEBUI:
+            if not base_url:
+                self.add_error("openwebui_base_url", "Obrigatorio para OpenWebUI.")
+            else:
+                try:
+                    URLValidator(schemes=["http", "https"])(base_url)
+                except ValidationError:
+                    self.add_error("openwebui_base_url", "Informe uma URL valida (http:// ou https://).")
+                else:
+                    cleaned["openwebui_base_url"] = base_url
+        else:
+            # OpenAI: a URL do OpenWebUI e irrelevante. Descarta qualquer valor
+            # (inclusive lixo de autofill) para nao travar o salvamento.
+            cleaned["openwebui_base_url"] = ""
         return cleaned
