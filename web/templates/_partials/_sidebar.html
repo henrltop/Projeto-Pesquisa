@@ -38,11 +38,14 @@
           <span class="tech-nav-kbd">G R</span>
         {% endif %}
       </a>
+      {% comment %}
+      Omitido do menu por enquanto (a pagina/funcionalidade continua ativa, so nao aparece na navegacao).
       <a class="tech-nav-item {% if active == 'validacao' %}active{% endif %}" href="{% url 'validations:config' %}">
         <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.4 10.4 0 0 1 12 20C5 20 2 12 2 12a18.4 18.4 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.8 9.8 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>
         Validação
         <span class="tech-nav-kbd">G V</span>
       </a>
+      {% endcomment %}
     </div>
 
     <div>
