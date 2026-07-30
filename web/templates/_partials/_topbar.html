@@ -4,16 +4,23 @@ Topbar. Uso:
    crumbs = [{"label":"Workspace"}, {"label":"Buscas","url":"/buscas/"}, {"label":"#417"}]
 {% endcomment %}
 <header class="app-topbar tech-topbar">
-  <nav class="tech-crumbs" aria-label="breadcrumbs">
-    {% for c in crumbs %}
-      {% if not forloop.first %}<span class="sep">/</span>{% endif %}
-      {% if c.url and not forloop.last %}
-        <a href="{{ c.url }}" class="crumb">{{ c.label }}</a>
-      {% else %}
-        <span class="crumb {% if forloop.last %}active{% endif %}">{{ c.label }}</span>
-      {% endif %}
-    {% endfor %}
-  </nav>
+  <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+    <button class="t-btn t-btn-secondary" onclick="history.back()" title="Voltar à página anterior"
+            style="padding:4px 9px;">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 19-7-7 7-7"/><path d="M19 12H5"/></svg>
+      voltar
+    </button>
+    <nav class="tech-crumbs" aria-label="breadcrumbs">
+      {% for c in crumbs %}
+        {% if not forloop.first %}<span class="sep">/</span>{% endif %}
+        {% if c.url and not forloop.last %}
+          <a href="{{ c.url }}" class="crumb">{{ c.label }}</a>
+        {% else %}
+          <span class="crumb {% if forloop.last %}active{% endif %}">{{ c.label }}</span>
+        {% endif %}
+      {% endfor %}
+    </nav>
+  </div>
   <div class="tech-topbar-actions">
     {{ topbar_actions|default:"" }}
     <button class="t-btn t-btn-secondary" data-action="toggle-theme" title="Alternar tema claro/escuro">

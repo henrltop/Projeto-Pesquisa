@@ -36,12 +36,12 @@ class DeveloperForm(forms.Form):
         label="Ver respostas brutas da IA",
         required=False,
         help_text="Mostra o JSON cru que o modelo devolveu (para conferir veracidade). "
-                  "As respostas brutas sao sempre salvas; isto so muda a exibicao.",
+                  "As respostas brutas são sempre salvas; isto só muda a exibição.",
     )
 
     def clean(self):
         cleaned = super().clean()
         provider = cleaned.get("provider")
         if provider == UserProfile.Provider.OPENWEBUI and not cleaned.get("openwebui_base_url"):
-            self.add_error("openwebui_base_url", "Obrigatorio para OpenWebUI.")
+            self.add_error("openwebui_base_url", "Obrigatório para OpenWebUI.")
         return cleaned

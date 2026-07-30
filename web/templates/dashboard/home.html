@@ -18,8 +18,8 @@
   <div class="kpi-row" style="grid-template-columns:repeat(4, 1fr);">
     {% include "_partials/_kpi_card.html" with label="Documentos processados" value=total_docs %}
     {% include "_partials/_kpi_card.html" with label="Relevantes (IA)"        value=total_relevantes sub="classificados" %}
-    {% include "_partials/_kpi_card.html" with label="Aguardando revisao"     value=total_duvidosos_pendentes sub="duvidosos" %}
-    {% include "_partials/_kpi_card.html" with label="Revisoes humanas"       value=total_revisados sub="validadas" %}
+    {% include "_partials/_kpi_card.html" with label="Aguardando revisão"     value=total_duvidosos_pendentes sub="duvidosos" %}
+    {% include "_partials/_kpi_card.html" with label="Revisões humanas"       value=total_revisados sub="validadas" %}
   </div>
 
   {# ---- Heatmap: relevantes por tipo x ano ---- #}

@@ -64,7 +64,7 @@
         {% include "searches/_stage_row.html" with st=st %}
       {% empty %}
         <div style="padding:12px; font-size:12px; color:var(--t-ink-3);">
-          Esteira ainda nao foi criada.
+          Esteira ainda não foi criada.
         </div>
       {% endfor %}
     </div>
@@ -73,7 +73,7 @@
   {# -------- Contadores finais -------- #}
   <div style="display:grid; grid-template-columns:repeat(5, 1fr); gap:8px;">
     <div class="t-card" style="padding:10px; text-align:center;">
-      <p style="font-size:10px; color:var(--t-ink-3); margin:0;">Extraidos</p>
+      <p style="font-size:10px; color:var(--t-ink-3); margin:0;">Extraídos</p>
       <p class="t-mono" style="font-size:18px; font-weight:600; margin:2px 0 0;">{{ job.total_extraidos }}</p>
     </div>
     <div class="t-card" style="padding:10px; text-align:center;">

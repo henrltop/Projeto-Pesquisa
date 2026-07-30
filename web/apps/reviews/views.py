@@ -46,7 +46,7 @@ def review_document(request, document_id: int):
                 proximo = fila_pendentes_qs().exclude(pk=doc.pk).first()
                 if proximo:
                     return redirect("reviews:review", document_id=proximo.pk)
-                messages.info(request, "Fila de revisao zerada. Bom trabalho!")
+                messages.info(request, "Fila de revisão zerada. Bom trabalho!")
                 return redirect("reviews:queue")
             return redirect(doc.get_absolute_url())
         elif request.htmx:

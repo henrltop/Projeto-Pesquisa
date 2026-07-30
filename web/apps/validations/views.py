@@ -27,7 +27,7 @@ def config_view(request):
 
     if request.method == "POST":
         if sessao_ativa:
-            messages.warning(request, "Voce ja tem uma sessao em andamento.")
+            messages.warning(request, "Você já tem uma sessão em andamento.")
             return redirect("validations:config")
 
         form = SessionConfigForm(request.POST)
@@ -39,7 +39,7 @@ def config_view(request):
             )
             messages.success(
                 request,
-                f"Sessao criada com {session.items.count()} documentos.",
+                f"Sessão criada com {session.items.count()} documentos.",
             )
             return redirect("validations:review", session_id=session.pk)
     else:
@@ -63,7 +63,7 @@ def config_view(request):
             "pools": pools,
             "max_equilibrado": max_equilibrado,
             "active_nav": "validacao",
-            "crumbs": [("Validacao", None)],
+            "crumbs": [("Validação", None)],
         },
     )
 
@@ -104,7 +104,7 @@ def review_view(request, session_id: int):
             proximo = session.proximo_item
             if proximo is None:
                 session.verificar_conclusao()
-                messages.success(request, "Validacao concluida!")
+                messages.success(request, "Validação concluída!")
                 return redirect("validations:result", session_id=session.pk)
             return redirect(
                 f"{request.path}?revelado={item.pk}"
@@ -129,8 +129,8 @@ def review_view(request, session_id: int):
             "progresso_pct": session.progresso_pct,
             "active_nav": "validacao",
             "crumbs": [
-                ("Validacao", "validations:config"),
-                (f"Sessao #{session.pk}", None),
+                ("Validação", "validations:config"),
+                (f"Sessão #{session.pk}", None),
             ],
         },
     )
@@ -198,8 +198,8 @@ def result_view(request, session_id: int):
             "total_avaliados": session.total_avaliados,
             "active_nav": "validacao",
             "crumbs": [
-                ("Validacao", "validations:config"),
-                (f"Sessao #{session.pk}", None),
+                ("Validação", "validations:config"),
+                (f"Sessão #{session.pk}", None),
                 ("Resultado", None),
             ],
         },

@@ -6,7 +6,7 @@
   <form method="post" class="space-y-3">
     {% csrf_token %}
     <div>
-      <label class="form-label" for="id_username">Usuario</label>
+      <label class="form-label" for="id_username">Usuário</label>
       <input class="form-input" id="id_username" name="username" autofocus required>
     </div>
     <div>
@@ -14,7 +14,7 @@
       <input class="form-input" id="id_password" name="password" type="password" required>
     </div>
     {% if form.errors %}
-      <p class="text-sm text-rose-700">Usuario ou senha invalidos.</p>
+      <p class="text-sm text-rose-700">Usuário ou senha invalidos.</p>
     {% endif %}
     <input type="hidden" name="next" value="{{ next }}">
     <button class="btn-primary w-full justify-center">Entrar</button>

@@ -97,10 +97,10 @@ def process_search_job(self, search_job_id: int) -> None:
         profile = job.criado_por.profile
         api_key = profile.get_openai_key()
         if not api_key:
-            raise RuntimeError("Usuario nao configurou a chave de IA no perfil.")
+            raise RuntimeError("Usuário não configurou a chave de IA no perfil.")
         modelo = profile.modelo_efetivo
         if not modelo:
-            raise RuntimeError("Usuario nao selecionou um modelo no perfil.")
+            raise RuntimeError("Usuário não selecionou um modelo no perfil.")
         base_url = profile.base_url_efetivo
 
         # ---------------- STAGE 1: EXTRACAO ----------------
@@ -117,7 +117,7 @@ def process_search_job(self, search_job_id: int) -> None:
                 return
             if parada == "cancelado":
                 logger.info("Job %s cancelado durante extracao", job.pk)
-                stage_extracao.falhar("Cancelado pelo usuario")
+                stage_extracao.falhar("Cancelado pelo usuário")
                 return
             job.ano_atual = ano
             job.mensagem_progresso = f"Consultando IOMAT para o ano {ano}..."
@@ -140,7 +140,7 @@ def process_search_job(self, search_job_id: int) -> None:
                     if len(documentos_do_job) % 5 == 0:
                         job.total_extraidos = len(documentos_do_job)
                         job.mensagem_progresso = (
-                            f"Ano {ano}: {len(documentos_do_job)} documentos extraidos ate agora."
+                            f"Ano {ano}: {len(documentos_do_job)} documentos extraídos até agora."
                         )
                         job.save(update_fields=["total_extraidos", "mensagem_progresso"])
             except IomatError as exc:
@@ -151,7 +151,7 @@ def process_search_job(self, search_job_id: int) -> None:
 
         job.total_extraidos = len(documentos_do_job)
         job.save(update_fields=["total_extraidos"])
-        stage_extracao.concluir(mensagem=f"{job.total_extraidos} documentos extraidos")
+        stage_extracao.concluir(mensagem=f"{job.total_extraidos} documentos extraídos")
 
         if not documentos_do_job:
             stage_dedup.pular("sem documentos")
@@ -187,7 +187,7 @@ def process_search_job(self, search_job_id: int) -> None:
         job.total_reaproveitados = len(reaproveitados_pks)
         job.save(update_fields=["total_reaproveitados"])
         stage_dedup.concluir(
-            mensagem=f"{len(reaproveitados_pks)} reaproveitados, {len(ja_classificados_pks)} ja classificados"
+            mensagem=f"{len(reaproveitados_pks)} reaproveitados, {len(ja_classificados_pks)} já classificados"
         )
 
         # ---------------- STAGE 3: CLASSIFICACAO ----------------
@@ -197,7 +197,7 @@ def process_search_job(self, search_job_id: int) -> None:
         ]
         job.status = SearchJob.Status.CLASSIFICANDO
         job.fase_atual = f"Classificando com IA ({modelo})"
-        job.mensagem_progresso = f"Iniciando classificacao de {len(pendentes)} documentos..."
+        job.mensagem_progresso = f"Iniciando classificação de {len(pendentes)} documentos..."
         job.doc_atual = 0
         job.save(update_fields=["status", "fase_atual", "mensagem_progresso", "doc_atual"])
 
@@ -247,14 +247,14 @@ def process_search_job(self, search_job_id: int) -> None:
                 return
             if parada == "cancelado":
                 logger.info("Job %s cancelado durante classificacao", job.pk)
-                stage_classificacao.falhar("Cancelado pelo usuario")
-                stage_download.falhar("Cancelado pelo usuario")
+                stage_classificacao.falhar("Cancelado pelo usuário")
+                stage_download.falhar("Cancelado pelo usuário")
                 return
 
             job.doc_atual = idx + 1
             job.mensagem_progresso = (
                 f"Classificando doc {idx + 1}/{total_docs} "
-                f"(edicao {doc.edicao_id}, pag {doc.pagina}, ano {doc.ano})"
+                f"(edição {doc.edicao_id}, pág {doc.pagina}, ano {doc.ano})"
             )
             job.save(update_fields=["doc_atual", "mensagem_progresso"])
 
@@ -417,9 +417,9 @@ def process_search_job(self, search_job_id: int) -> None:
         else:
             job.custo_estimado_usd = None
         job.status = SearchJob.Status.CONCLUIDO
-        job.fase_atual = "Concluido"
+        job.fase_atual = "Concluído"
         job.mensagem_progresso = (
-            f"Pipeline concluido: {job.total_relevantes} relevantes, "
+            f"Pipeline concluído: {job.total_relevantes} relevantes, "
             f"{job.total_duvidosos} duvidosos, {job.total_descartados} descartados, "
             f"{job.total_erros} erros."
         )

@@ -32,10 +32,10 @@ def _contexto_progresso(job: SearchJob) -> dict:
         if total == 0:
             st.mensagem = "nenhum duvidoso nesta busca"
         elif revisao_pendentes == 0:
-            st.mensagem = "todos os duvidosos ja foram revisados"
+            st.mensagem = "todos os duvidosos já foram revisados"
             st.estado = PipelineStage.Estado.DONE
         else:
-            st.mensagem = f"{revisao_pendentes} duvidoso(s) aguardando revisao"
+            st.mensagem = f"{revisao_pendentes} duvidoso(s) aguardando revisão"
     return {"job": job, "stages": stages, "revisao_pendentes": revisao_pendentes}
 
 
@@ -68,7 +68,7 @@ def search_new(request):
             else:
                 messages.info(
                     request,
-                    "Redis indisponivel: rodando em thread local. O progresso aparece abaixo em tempo real.",
+                    "Redis indisponível: rodando em thread local. O progresso aparece abaixo em tempo real.",
                 )
             return redirect(job.get_absolute_url())
     else:
@@ -183,11 +183,11 @@ def search_cancel(request, pk: int):
                 pass
         job.status = SearchJob.Status.CANCELADO
         job.fase_atual = "Cancelado"
-        job.mensagem_progresso = "Cancelado pelo usuario."
+        job.mensagem_progresso = "Cancelado pelo usuário."
         # Carimba o fim para o "Decorrido" congelar em vez de crescer para sempre.
         job.finished_at = timezone.now()
         job.save(update_fields=["status", "fase_atual", "mensagem_progresso", "finished_at"])
-        messages.info(request, "Busca cancelada. O worker para na proxima iteracao.")
+        messages.info(request, "Busca cancelada. O worker para na próxima iteração.")
     return redirect(job.get_absolute_url())
 
 
@@ -210,7 +210,7 @@ def search_pause(request, pk: int):
         # Congela o "Decorrido"; o Retomar limpa finished_at e o relogio volta a contar.
         job.finished_at = timezone.now()
         job.save(update_fields=["status", "fase_atual", "finished_at"])
-        messages.info(request, "Busca pausada. O worker para na proxima iteracao; use Retomar para continuar.")
+        messages.info(request, "Busca pausada. O worker para na próxima iteração; use Retomar para continuar.")
     return redirect(job.get_absolute_url())
 
 
@@ -224,13 +224,13 @@ def search_resume(request, pk: int):
     """
     job = get_object_or_404(SearchJob, pk=pk)
     if not job.retomavel:
-        messages.warning(request, "Esta busca nao pode ser retomada (so pausadas, canceladas ou com falha).")
+        messages.warning(request, "Esta busca não pode ser retomada (só pausadas, canceladas ou com falha).")
         return redirect(job.get_absolute_url())
 
     job.status = SearchJob.Status.PENDENTE
     job.mensagem_erro = ""
     job.fase_atual = "Retomando..."
-    job.mensagem_progresso = "Retomando de onde parou (o ja feito sera pulado)."
+    job.mensagem_progresso = "Retomando de onde parou (o já feito será pulado)."
     job.finished_at = None
     job.save(update_fields=[
         "status", "mensagem_erro", "fase_atual", "mensagem_progresso", "finished_at",

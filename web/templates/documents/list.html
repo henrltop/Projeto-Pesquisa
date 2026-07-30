@@ -6,11 +6,11 @@
   <div>
     <h1 style="font-size:20px; font-weight:600; margin:0;">Documentos</h1>
     <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-      paginas do Diario Oficial de MT ja processadas
+      páginas do Diário Oficial de MT já processadas
     </p>
   </div>
 
-  {# ---- Banner: filtrando por busca especifica ---- #}
+  {# ---- Banner: filtrando por busca específica ---- #}
   {% if busca_obj %}
     <div class="t-card" style="padding:10px 14px; display:flex; align-items:center; justify-content:space-between; gap:12px;
                 background: color-mix(in oklab, var(--t-accent) 6%, var(--t-surface));
@@ -36,7 +36,7 @@
       <input class="t-input" name="ano" value="{{ filtros.ano }}" type="number" min="1961" max="2030">
     </div>
     <div>
-      <label class="t-label">Classificacao</label>
+      <label class="t-label">Classificação</label>
       <select class="t-select" name="classe">
         <option value="">Todas</option>
         {% for v, label in classes %}
@@ -66,7 +66,7 @@
     <button class="t-btn t-btn-primary" style="height:32px;">Filtrar</button>
   </form>
 
-  {# ---- Chips rapidos ---- #}
+  {# ---- Chips rápidos ---- #}
   <div style="display:flex; gap:6px; flex-wrap:wrap;">
     {% for v, label in classes %}
       <a href="?classe={{ v }}{% if filtros.q %}&q={{ filtros.q|urlencode }}{% endif %}{% if filtros.ano %}&ano={{ filtros.ano }}{% endif %}{% if filtros.busca %}&busca={{ filtros.busca }}{% endif %}{% if filtros.tipo %}&tipo={{ filtros.tipo|urlencode }}{% endif %}"
@@ -83,14 +83,14 @@
     {% endif %}
   </div>
 
-  {# ---- Tabela ---- #}
+  {# ---- Tabela (linha inteira clicável; justificativa expande no lugar) ---- #}
   <div class="t-card" style="padding:0; overflow:hidden;">
     <table class="t-table">
       <thead>
         <tr>
           <th class="num">Ano</th>
-          <th>Edicao</th>
-          <th class="num">Pag.</th>
+          <th>Edição</th>
+          <th class="num">Pág.</th>
           <th>Estado</th>
           <th>Tipo de ato</th>
           <th>Justificativa</th>
@@ -100,7 +100,8 @@
       <tbody>
         {% for doc in page %}
           {% with c=doc.classificacao_atual %}
-          <tr>
+          <tr class="row-link" data-href="{{ doc.get_absolute_url }}" title="clique para abrir o documento"
+              style="cursor:pointer;">
             <td class="num t-mono">{{ doc.ano }}</td>
             <td style="max-width:240px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">{{ doc.nome_edicao|default:doc.edicao_id }}</td>
             <td class="num t-mono">{{ doc.pagina }}</td>
@@ -134,9 +135,24 @@
               {% endif %}
             </td>
             <td>{{ c.tipo_ato|default:"—" }}</td>
-            <td style="max-width:360px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;"
-                title="{{ c.justificativa }}">
-              <span style="color:var(--t-ink-3); font-size:11px;">{{ c.justificativa|default:"—" }}</span>
+            <td style="max-width:360px;">
+              {% if c.justificativa %}
+                <details class="just-toggle">
+                  <summary style="list-style:none; cursor:pointer; display:flex; align-items:center; gap:4px;">
+                    <span class="just-resumo" style="color:var(--t-ink-3); font-size:11px; max-width:320px;
+                                 overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:inline-block;">
+                      {{ c.justificativa }}
+                    </span>
+                    <span class="t-mono just-seta" style="font-size:9px; color:var(--t-accent); flex-shrink:0;">▾ abrir</span>
+                  </summary>
+                  <p style="font-size:11.5px; color:var(--t-ink-2); line-height:1.55; margin:6px 0 2px;
+                            white-space:normal; max-width:340px;">
+                    {{ c.justificativa }}
+                  </p>
+                </details>
+              {% else %}
+                <span style="color:var(--t-ink-3); font-size:11px;">—</span>
+              {% endif %}
             </td>
             <td class="num" style="white-space:nowrap;">
               {% if c %}
@@ -158,19 +174,41 @@
     </table>
   </div>
 
-  {# ---- Paginacao ---- #}
+  {# ---- Paginação ---- #}
   {% if page.has_other_pages %}
     <div style="display:flex; justify-content:center; gap:8px; align-items:center;">
       {% if page.has_previous %}
         <a class="t-btn t-btn-ghost" href="?page={{ page.previous_page_number }}&q={{ filtros.q|urlencode }}&ano={{ filtros.ano }}&classe={{ filtros.classe }}&busca={{ filtros.busca }}&tipo={{ filtros.tipo|urlencode }}">← anterior</a>
       {% endif %}
       <span class="t-mono" style="font-size:11px; color:var(--t-ink-3);">
-        pagina {{ page.number }} / {{ page.paginator.num_pages }}
+        página {{ page.number }} / {{ page.paginator.num_pages }}
       </span>
       {% if page.has_next %}
-        <a class="t-btn t-btn-ghost" href="?page={{ page.next_page_number }}&q={{ filtros.q|urlencode }}&ano={{ filtros.ano }}&classe={{ filtros.classe }}&busca={{ filtros.busca }}&tipo={{ filtros.tipo|urlencode }}">proxima →</a>
+        <a class="t-btn t-btn-ghost" href="?page={{ page.next_page_number }}&q={{ filtros.q|urlencode }}&ano={{ filtros.ano }}&classe={{ filtros.classe }}&busca={{ filtros.busca }}&tipo={{ filtros.tipo|urlencode }}">próxima →</a>
       {% endif %}
     </div>
   {% endif %}
 </div>
+
+<style>
+  .just-toggle summary::-webkit-details-marker { display:none; }
+  .just-toggle[open] .just-resumo { display:none !important; }
+  .just-toggle[open] .just-seta { color: var(--t-ink-3); }
+</style>
+<script>
+  // Linha inteira clicável — sem atrapalhar links, botões e o abre/fecha da justificativa.
+  document.querySelectorAll("tr.row-link").forEach(function (tr) {
+    tr.addEventListener("click", function (ev) {
+      if (ev.target.closest("a, button, details, summary, input, select, label")) return;
+      window.location = tr.dataset.href;
+    });
+  });
+  // Troca o rótulo ▾ abrir / ▴ fechar
+  document.querySelectorAll(".just-toggle").forEach(function (d) {
+    d.addEventListener("toggle", function () {
+      var seta = d.querySelector(".just-seta");
+      if (seta) seta.textContent = d.open ? "▴ fechar" : "▾ abrir";
+    });
+  });
+</script>
 {% endblock %}

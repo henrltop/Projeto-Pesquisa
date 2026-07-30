@@ -6,7 +6,7 @@ from django.utils import timezone
 class BlindSession(models.Model):
     class Status(models.TextChoices):
         EM_ANDAMENTO = "em_andamento", "Em andamento"
-        CONCLUIDA = "concluida", "Concluida"
+        CONCLUIDA = "concluida", "Concluída"
 
     user = models.ForeignKey(
         settings.AUTH_USER_MODEL,
@@ -28,7 +28,7 @@ class BlindSession(models.Model):
         ordering = ("-created_at",)
 
     def __str__(self):
-        return f"Sessao #{self.pk} ({self.tamanho_amostra} docs, {self.status})"
+        return f"Sessão #{self.pk} ({self.tamanho_amostra} docs, {self.status})"
 
     @property
     def total_avaliados(self) -> int:

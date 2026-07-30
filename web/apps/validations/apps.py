@@ -5,4 +5,4 @@ class ValidationsConfig(AppConfig):
     default_auto_field = "django.db.models.BigAutoField"
     name = "apps.validations"
     label = "validations"
-    verbose_name = "Validacao para artigo"
+    verbose_name = "Validação para artigo"

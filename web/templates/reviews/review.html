@@ -6,7 +6,7 @@
   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
     <div>
       <h1 style="font-size:20px; font-weight:600; margin:0;">
-        {% if eh_duvidoso %}Revisao{% else %}Validar{% endif %} {% include "_partials/_hum_tag.html" %}
+        {% if eh_duvidoso %}Revisão{% else %}Validar{% endif %} {% include "_partials/_hum_tag.html" %}
       </h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
         doc #{{ doc.id }} · {{ doc.data_pub }} · ano {{ doc.ano }}
@@ -23,7 +23,7 @@
       <div class="t-card" style="padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
         <p style="font-size:13px; font-weight:600; margin:0;">
           {{ doc.nome_edicao|default:doc.edicao_id }}
-          <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">/ pag {{ doc.pagina }}</span>
+          <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">/ pág {{ doc.pagina }}</span>
         </p>
         <div style="display:flex; gap:6px;">
           {% if doc.link_oficial %}<a class="t-btn t-btn-ghost" target="_blank" href="{{ doc.link_oficial }}">IOMAT</a>{% endif %}
@@ -53,7 +53,7 @@
       <div class="t-card">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                   color:var(--t-ink-3); margin:0 0 10px;">
-          Classificacao IA {% include "_partials/_ai_tag.html" %}
+          Classificação IA {% include "_partials/_ai_tag.html" %}
         </p>
         {% if classificacao_atual %}
           {% include "_partials/_status_pill.html" with status=classificacao_atual.classificacao label=classificacao_atual.get_classificacao_display %}
@@ -63,7 +63,7 @@
             {{ classificacao_atual.modelo_ia }} · {{ classificacao_atual.created_at|date:"d/m H:i" }}
           </p>
         {% else %}
-          <p style="font-size:12px; color:var(--t-ink-3); margin:0;">Sem classificacao registrada.</p>
+          <p style="font-size:12px; color:var(--t-ink-3); margin:0;">Sem classificação registrada.</p>
         {% endif %}
       </div>
 
@@ -71,14 +71,14 @@
         {% csrf_token %}
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                   color:var(--t-ink-3); margin:0;">
-          {% if existente %}Atualizar revisao{% else %}Minha revisao{% endif %}
+          {% if existente %}Atualizar revisão{% else %}Minha revisão{% endif %}
         </p>
 
         {% if decisao_concordante %}
           <p class="t-help" style="margin:0;">
             A IA classificou como <strong>{{ classificacao_atual.get_classificacao_display }}</strong>.
-            Marque a opcao em verde para <strong>concordar</strong> (sem justificar) ou escolha outra para
-            <strong>discordar</strong> — nesse caso, a justificativa abaixo e obrigatoria.
+            Marque a opção em verde para <strong>concordar</strong> (sem justificar) ou escolha outra para
+            <strong>discordar</strong> — nesse caso, a justificativa abaixo e obrigatória.
           </p>
         {% endif %}
 
@@ -114,7 +114,7 @@
         </div>
 
         <button class="t-btn t-btn-primary" style="justify-content:center; padding:8px;">
-          Salvar revisao <span class="t-mono" style="font-size:10px; opacity:0.6; margin-left:4px;">(Space)</span>
+          Salvar revisão <span class="t-mono" style="font-size:10px; opacity:0.6; margin-left:4px;">(Space)</span>
         </button>
       </form>
 

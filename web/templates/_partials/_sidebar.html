@@ -4,7 +4,7 @@
   <div class="tech-sidebar-header">
     <div class="tech-logo">I</div>
     <div>
-      <div class="tech-product-name">IOMAT Mineracao</div>
+      <div class="tech-product-name">IOMAT Mineração</div>
       <div class="tech-product-sub">
         v0.2 ·
         {% if user.is_authenticated %}{{ user.username }}{% else %}visitante{% endif %}
@@ -16,40 +16,62 @@
     <div>
       <div class="tech-nav-section-title">Principal</div>
       <a class="tech-nav-item {% if active == 'painel' %}active{% endif %}" href="{% url 'dashboard:home' %}">
-        <span class="tech-nav-dot accent"></span> Painel
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
+        Painel
         <span class="tech-nav-kbd">G P</span>
       </a>
       <a class="tech-nav-item {% if active == 'buscas' %}active{% endif %}" href="{% url 'searches:list' %}">
-        <span class="tech-nav-dot ok"></span> Buscas
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></svg>
+        Buscas
         <span class="tech-nav-kbd">G B</span>
       </a>
       <a class="tech-nav-item {% if active == 'documentos' %}active{% endif %}" href="{% url 'documents:list' %}">
-        <span class="tech-nav-dot"></span> Documentos
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H7a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7z"/><path d="M14 2v5h5"/><path d="M9 13h6M9 17h6"/></svg>
+        Documentos
         <span class="tech-nav-kbd">G D</span>
       </a>
       <a class="tech-nav-item {% if active == 'revisao' %}active{% endif %}" href="{% url 'reviews:queue' %}">
-        <span class="tech-nav-dot warn"></span> Revisao
-        <span class="tech-nav-kbd">G R</span>
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6a1 1 0 0 1 1 1v1H8V5a1 1 0 0 1 1-1z"/><path d="M16 5h2a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/></svg>
+        Revisão
+        {% if fila_pendentes_count %}
+          <span class="tech-nav-badge" style="background: color-mix(in oklab, var(--t-warn) 18%, transparent); color: var(--t-warn);"
+                title="{{ fila_pendentes_count }} duvidoso{{ fila_pendentes_count|pluralize }} aguardando revisão">{{ fila_pendentes_count }}</span>
+        {% else %}
+          <span class="tech-nav-kbd">G R</span>
+        {% endif %}
       </a>
       <a class="tech-nav-item {% if active == 'validacao' %}active{% endif %}" href="{% url 'validations:config' %}">
-        <span class="tech-nav-dot" style="background:var(--t-ai);"></span> Validacao
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17.94 17.94A10.4 10.4 0 0 1 12 20C5 20 2 12 2 12a18.4 18.4 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.8 9.8 0 0 1 12 4c7 0 10 8 10 8a18.5 18.5 0 0 1-2.16 3.19"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/><path d="m2 2 20 20"/></svg>
+        Validação
         <span class="tech-nav-kbd">G V</span>
       </a>
     </div>
 
     <div>
       <div class="tech-nav-section-title">Conta</div>
-      <a class="tech-nav-item {% if active == 'perfil' %}active{% endif %}" href="{% url 'accounts:profile' %}">Perfil</a>
+      <a class="tech-nav-item {% if active == 'perfil' %}active{% endif %}" href="{% url 'accounts:profile' %}">
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-6 8-6s8 2 8 6"/></svg>
+        Perfil
+      </a>
       <form method="post" action="{% url 'accounts:logout' %}" style="margin:0">
         {% csrf_token %}
-        <button class="tech-nav-item" style="width:100%;background:transparent;border:0;text-align:left;cursor:pointer;">Sair</button>
+        <button class="tech-nav-item" style="width:100%;background:transparent;border:0;text-align:left;cursor:pointer;">
+          <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
+          Sair
+        </button>
       </form>
     </div>
   {% else %}
     <div>
-      <div class="tech-nav-section-title">Publico</div>
-      <a class="tech-nav-item {% if active == 'publico' %}active{% endif %}" href="{% url 'public:home' %}">Pagina publica</a>
-      <a class="tech-nav-item {% if active == 'login' %}active{% endif %}" href="{% url 'accounts:login' %}">Entrar</a>
+      <div class="tech-nav-section-title">Público</div>
+      <a class="tech-nav-item {% if active == 'publico' %}active{% endif %}" href="{% url 'public:home' %}">
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3a15 15 0 0 1 0 18a15 15 0 0 1 0-18"/></svg>
+        Página pública
+      </a>
+      <a class="tech-nav-item {% if active == 'login' %}active{% endif %}" href="{% url 'accounts:login' %}">
+        <svg class="tech-nav-ico" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><path d="m10 17 5-5-5-5"/><path d="M15 12H3"/></svg>
+        Entrar
+      </a>
     </div>
   {% endif %}
 

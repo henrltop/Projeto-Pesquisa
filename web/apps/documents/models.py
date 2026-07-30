@@ -33,7 +33,7 @@ class Document(models.Model):
         ordering = ("-primeiro_visto_em",)
 
     def __str__(self) -> str:
-        return f"Edicao {self.edicao_id} / pag {self.pagina} ({self.ano})"
+        return f"Edição {self.edicao_id} / pág {self.pagina} ({self.ano})"
 
     def get_absolute_url(self) -> str:
         return reverse("documents:detail", args=[self.pk])
@@ -107,8 +107,8 @@ class Classification(models.Model):
     class Meta:
         ordering = ("-created_at",)
         indexes = [models.Index(fields=["classificacao"])]
-        verbose_name = "Classificacao IA"
-        verbose_name_plural = "Classificacoes IA"
+        verbose_name = "Classificação IA"
+        verbose_name_plural = "Classificações IA"
 
     def __str__(self) -> str:
         return f"{self.document} -> {self.get_classificacao_display()}"

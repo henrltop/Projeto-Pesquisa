@@ -1,15 +1,15 @@
 {% extends "base.html" %}
-{% block title %}Fila de revisao - IOMAT{% endblock %}
+{% block title %}Fila de revisão - IOMAT{% endblock %}
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
 
   <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:12px; flex-wrap:wrap;">
     <div>
       <h1 style="font-size:20px; font-weight:600; margin:0;">
-        Fila de revisao {% include "_partials/_hum_tag.html" %}
+        Fila de revisão {% include "_partials/_hum_tag.html" %}
       </h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        documentos marcados como <strong>duvidosos</strong> pela IA aguardando avaliacao humana
+        documentos marcados como <strong>duvidosos</strong> pela IA aguardando avaliação humana
       </p>
     </div>
     <div style="text-align:right;">
@@ -34,7 +34,7 @@
          onmouseout="this.style.background=''">
         <span class="t-mono" style="font-size:11px; color:var(--t-ink-3); text-align:center;">
           {{ doc.ano }}<br>
-          <span style="font-size:9px;">pag {{ doc.pagina }}</span>
+          <span style="font-size:9px;">pág {{ doc.pagina }}</span>
         </span>
         <div style="min-width:0;">
           <p style="font-size:13px; font-weight:500; color:var(--t-ink); margin:0;
@@ -61,7 +61,7 @@
 
   {% if total > fila|length %}
     <p class="t-mono" style="font-size:10px; text-align:center; color:var(--t-ink-3); margin:0;">
-      mostrando 50 de {{ total }} — revise estes para liberar os proximos
+      mostrando 50 de {{ total }} — revise estes para liberar os próximos
     </p>
   {% endif %}
 </div>

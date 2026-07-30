@@ -9,7 +9,7 @@ class SearchJob(models.Model):
         EXTRAINDO = "extraindo", "Extraindo do IOMAT"
         CLASSIFICANDO = "classificando", "Classificando com IA"
         PAUSADO = "pausado", "Pausado"
-        CONCLUIDO = "concluido", "Concluido"
+        CONCLUIDO = "concluido", "Concluído"
         FALHOU = "falhou", "Falhou"
         CANCELADO = "cancelado", "Cancelado"
 
@@ -130,8 +130,8 @@ class PipelineStage(models.Model):
 
     class Estado(models.TextChoices):
         QUEUED  = "queued",  "Na fila"
-        RUNNING = "running", "Em execucao"
-        DONE    = "done",    "Concluida"
+        RUNNING = "running", "Em execução"
+        DONE    = "done",    "Concluída"
         FAILED  = "failed",  "Falhou"
         SKIPPED = "skipped", "Pulada"
 
@@ -231,12 +231,12 @@ class PipelineStage(models.Model):
 
 # Definicao das 6 etapas padrao. Criadas por SearchJob.
 STAGES_PADRAO = [
-    {"ordem": 1, "codigo": "extracao",       "nome": "Extracao IOMAT",       "agente": PipelineStage.Agente.SYS, "detalhe": "consulta a API publica por ano"},
-    {"ordem": 2, "codigo": "dedup",          "nome": "Deduplicacao",         "agente": PipelineStage.Agente.SYS, "detalhe": "elimina paginas repetidas do banco"},
-    {"ordem": 3, "codigo": "classificacao",  "nome": "Classificacao IA",     "agente": PipelineStage.Agente.AI,  "detalhe": "3 niveis: relevante / duvidoso / irrelevante"},
+    {"ordem": 1, "codigo": "extracao",       "nome": "Extração IOMAT",       "agente": PipelineStage.Agente.SYS, "detalhe": "consulta à API pública por ano"},
+    {"ordem": 2, "codigo": "dedup",          "nome": "Deduplicação",         "agente": PipelineStage.Agente.SYS, "detalhe": "elimina páginas repetidas do banco"},
+    {"ordem": 3, "codigo": "classificacao",  "nome": "Classificação IA",     "agente": PipelineStage.Agente.AI,  "detalhe": "3 níveis: relevante / duvidoso / irrelevante"},
     {"ordem": 4, "codigo": "download",       "nome": "Download de PDFs",     "agente": PipelineStage.Agente.SYS, "detalhe": "apenas relevantes e duvidosos"},
-    {"ordem": 5, "codigo": "indexacao",      "nome": "Indexacao full-text",  "agente": PipelineStage.Agente.SYS, "detalhe": "Postgres SearchVector em portugues"},
-    {"ordem": 6, "codigo": "revisao",        "nome": "Revisao humana",       "agente": PipelineStage.Agente.HUM, "detalhe": "aguardando avaliacao dos duvidosos"},
+    {"ordem": 5, "codigo": "indexacao",      "nome": "Indexação full-text",  "agente": PipelineStage.Agente.SYS, "detalhe": "Postgres SearchVector em português"},
+    {"ordem": 6, "codigo": "revisao",        "nome": "Revisão humana",       "agente": PipelineStage.Agente.HUM, "detalhe": "aguardando avaliação dos duvidosos"},
 ]
 
 

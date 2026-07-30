@@ -14,7 +14,7 @@
     <div class="t-card" style="padding:10px 14px; font-size:12px;
                                 border-color: color-mix(in oklab, var(--t-warn) 50%, var(--t-rule));
                                 background: color-mix(in oklab, var(--t-warn) 6%, var(--t-surface));">
-      Voce ainda nao configurou sua chave de IA —
+      Você ainda não configurou sua chave de IA —
       <a style="color:var(--t-accent); text-decoration:underline;" href="{% url 'accounts:profile' %}">configurar agora</a>.
     </div>
   {% endif %}
@@ -29,29 +29,39 @@
       {% endif %}
     </div>
 
-    <div style="display:flex; align-items:center; gap:8px;">
+    {# ---- Opções (mesmo padrão: título + explicação do efeito) ---- #}
+    <div style="display:flex; align-items:flex-start; gap:8px;">
       {{ form.busca_exata }}
       <label for="{{ form.busca_exata.id_for_label }}" style="font-size:12px; color:var(--t-ink-2);">
-        Busca exata (frase entre aspas)
+        <strong>Busca exata</strong> <span style="color:var(--t-ink-3);">— recomendado</span>
+        <span style="color:var(--t-ink-3); display:block; margin-top:2px;">
+          Procura a frase completa, entre aspas (ex.: "formação profissional"). Desmarcada, cada
+          palavra é buscada separadamente e o resultado traz muito mais páginas irrelevantes.
+        </span>
       </label>
     </div>
 
-    <div style="display:flex; align-items:center; gap:8px;">
+    <div style="display:flex; align-items:flex-start; gap:8px;">
       {{ form.forcar_reclassificacao }}
       <label for="{{ form.forcar_reclassificacao.id_for_label }}" style="font-size:12px; color:var(--t-ink-2);">
-        Forcar reclassificacao
-        <span style="color:var(--t-ink-3);">— reprocessa mesmo documentos ja classificados antes com este termo</span>
+        <strong>Forçar reclassificação</strong>
+        <span style="color:var(--t-ink-3); display:block; margin-top:2px;">
+          Reprocessa na IA até documentos já classificados antes com este termo. Use quando trocar
+          de modelo ou quiser reavaliar tudo; aumenta o tempo e o custo da busca.
+        </span>
       </label>
     </div>
 
     <div style="display:flex; align-items:flex-start; gap:8px;">
       {{ form.usar_delimitador }}
       <label for="{{ form.usar_delimitador.id_for_label }}" style="font-size:12px; color:var(--t-ink-2);">
-        Usar delimitador de contexto (IA local) <span style="color:var(--t-ink-3);">— recomendado</span>
-        <span style="color:var(--t-ink-3); display:block; margin-top:2px;">Ligado por padrao. Um modelo local
-        (gpt-oss) identifica as paginas vizinhas que pertencem ao mesmo ato antes da classificacao, melhorando
-        a precisao em atos que vazam entre paginas. Adiciona ~15s por documento; se o servidor local estiver
-        indisponivel, a classificacao recai automaticamente para a pagina isolada. Desmarque para buscas mais rapidas.</span>
+        <strong>Usar delimitador de contexto (IA local)</strong> <span style="color:var(--t-ink-3);">— recomendado</span>
+        <span style="color:var(--t-ink-3); display:block; margin-top:2px;">
+          Ligado por padrão. Um modelo local (gpt-oss) identifica as páginas vizinhas que pertencem
+          ao mesmo ato antes da classificação, melhorando a precisão em atos que vazam entre páginas.
+          Adiciona ~15s por documento; se o servidor local estiver indisponível, a classificação recai
+          automaticamente para a página isolada. Desmarque para buscas mais rápidas.
+        </span>
       </label>
     </div>
 
@@ -76,18 +86,18 @@
         Pipeline previsto
       </p>
       <ol class="t-mono" style="font-size:11px; color:var(--t-ink-2); padding-left:18px; margin:0; line-height:1.8;">
-        <li>Extracao IOMAT <span style="color:var(--t-ink-3);">— API publica por ano</span></li>
-        <li>Deduplicacao <span style="color:var(--t-ink-3);">— elimina paginas ja classificadas/revisadas</span></li>
-        <li>Classificacao IA <span class="t-tag-ai" style="margin-left:4px;">AI</span></li>
+        <li>Extração IOMAT <span style="color:var(--t-ink-3);">— API pública por ano</span></li>
+        <li>Deduplicação <span style="color:var(--t-ink-3);">— elimina páginas já classificadas/revisadas</span></li>
+        <li>Classificação IA <span class="t-tag-ai" style="margin-left:4px;">AI</span></li>
         <li>Download de PDFs <span style="color:var(--t-ink-3);">— apenas relevantes + duvidosos</span></li>
-        <li>Indexacao full-text <span style="color:var(--t-ink-3);">— Postgres SearchVector</span></li>
-        <li>Revisao humana <span class="t-tag-hum" style="margin-left:4px;">HUM</span></li>
+        <li>Indexação full-text <span style="color:var(--t-ink-3);">— Postgres SearchVector</span></li>
+        <li>Revisão humana <span class="t-tag-hum" style="margin-left:4px;">HUM</span></li>
       </ol>
     </div>
 
     <div style="display:flex; justify-content:flex-end; gap:8px; border-top:1px solid var(--t-rule); padding-top:12px;">
       <a href="{% url 'searches:list' %}" class="t-btn t-btn-ghost">Cancelar</a>
-      <button class="t-btn t-btn-primary">Iniciar pipeline →</button>
+      <button class="t-btn t-btn-ok">Iniciar pipeline →</button>
     </div>
   </form>
 </div>

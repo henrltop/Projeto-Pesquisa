@@ -124,6 +124,8 @@ body {
 }
 .tech-nav-item:hover { background: var(--t-surface-2); }
 .tech-nav-item.active { background: var(--t-surface-2); color: var(--t-ink); font-weight: 500; }
+.tech-nav-ico { width: 15px; height: 15px; flex-shrink: 0; color: var(--t-ink-3); }
+.tech-nav-item.active .tech-nav-ico, .tech-nav-item:hover .tech-nav-ico { color: var(--t-accent); }
 .tech-nav-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--t-mute-2); }
 .tech-nav-dot.ok     { background: var(--t-ok); }
 .tech-nav-dot.warn   { background: var(--t-warn); }
@@ -176,6 +178,11 @@ body {
 .t-btn-secondary:hover { background: var(--t-surface-2); }
 .t-btn-danger { background: transparent; color: var(--t-err); border-color: color-mix(in oklab, var(--t-err) 40%, transparent); }
 .t-btn-danger:hover { background: color-mix(in oklab, var(--t-err) 8%, transparent); }
+.t-btn-ghost { background: transparent; color: var(--t-ink-2); }
+.t-btn-ghost:hover { background: var(--t-surface-2); }
+/* Confirmar/salvar = verde (par semantico do t-btn-danger vermelho) */
+.t-btn-ok { background: var(--t-ok); color: #fff; border-color: var(--t-ok); }
+.t-btn-ok:hover { background: color-mix(in oklab, var(--t-ok) 85%, black); border-color: color-mix(in oklab, var(--t-ok) 85%, black); }
 
 /* ---------- Card ---------- */
 .t-card {

@@ -1,13 +1,13 @@
 {% extends "base.html" %}
-{% block title %}Resultado da Validacao #{{ session.pk }} - IOMAT{% endblock %}
+{% block title %}Resultado da Validação #{{ session.pk }} - IOMAT{% endblock %}
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
 
   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
     <div>
-      <h1 style="font-size:20px; font-weight:600; margin:0;">Resultado da Validacao</h1>
+      <h1 style="font-size:20px; font-weight:600; margin:0;">Resultado da Validação</h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        sessao #{{ session.pk }} · {{ session.created_at|date:"d/m/Y H:i" }}
+        sessão #{{ session.pk }} · {{ session.created_at|date:"d/m/Y H:i" }}
         · amostra de {{ session.tamanho_amostra }} docs
         {% if session.aproveitou_avaliados %}· com reaproveitamento{% endif %}
       </p>
@@ -25,13 +25,13 @@
       <div class="kpi-value">{{ total_avaliados }}</div>
     </div>
     <div class="kpi-cell">
-      <div class="kpi-label">Concordancia geral</div>
+      <div class="kpi-label">Concordância geral</div>
       <div class="kpi-value" style="{% if concordancia_geral >= 70 %}color:var(--t-ok){% elif concordancia_geral >= 50 %}color:var(--t-warn){% else %}color:var(--t-err){% endif %}">
         {{ concordancia_geral }}%
       </div>
     </div>
     <div class="kpi-cell">
-      <div class="kpi-label">Tempo medio por doc</div>
+      <div class="kpi-label">Tempo médio por doc</div>
       <div class="kpi-value">{% if tempo_medio %}{{ tempo_medio }}s{% else %}—{% endif %}</div>
     </div>
   </div>
@@ -40,7 +40,7 @@
   <div class="t-card" style="padding:0; overflow:hidden;">
     <div style="padding:14px 16px 10px;">
       <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                color:var(--t-ink-3); margin:0;">Metricas por categoria da IA</p>
+                                color:var(--t-ink-3); margin:0;">Métricas por categoria da IA</p>
     </div>
     <table class="t-table">
       <thead>
@@ -49,7 +49,7 @@
           <th class="num">Validados</th>
           <th class="num">Confirmados relevantes</th>
           <th class="num">Rejeitados</th>
-          <th class="num">Concordancia</th>
+          <th class="num">Concordância</th>
         </tr>
       </thead>
       <tbody>
@@ -83,8 +83,8 @@
                               color:var(--t-ink-3); margin:0 0 8px;">Como interpretar</p>
     <div style="font-size:12px; color:var(--t-ink-2); line-height:1.6;">
       <p style="margin:0 0 6px;">
-        <strong>Concordancia</strong> = o humano e a IA chegaram ao mesmo resultado binario
-        (relevante vs. nao relevante).
+        <strong>Concordância</strong> = o humano e a IA chegaram ao mesmo resultado binario
+        (relevante vs. não relevante).
       </p>
       <p style="margin:0 0 6px;">
         Mapeamento binario: <span class="t-mono" style="font-size:10px;">super_relevante / aprovado / ressalva → relevante</span>;
@@ -103,7 +103,7 @@
       <div style="padding:14px 16px 10px;">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                   color:var(--t-ink-3); margin:0;">
-          Divergencias ({{ divergentes|length }})
+          Divergências ({{ divergentes|length }})
         </p>
       </div>
       <table class="t-table">
@@ -111,10 +111,10 @@
           <tr>
             <th class="num">#</th>
             <th class="num">Ano</th>
-            <th>Edicao/Pag</th>
+            <th>Edição/Pág</th>
             <th>IA</th>
             <th>Humano</th>
-            <th>Observacao</th>
+            <th>Observação</th>
           </tr>
         </thead>
         <tbody>
@@ -149,7 +149,7 @@
     </div>
   {% else %}
     <div class="t-card" style="text-align:center; padding:24px; color:var(--t-ink-3);">
-      <p style="font-size:13px; margin:0;">Nenhuma divergencia encontrada. Concordancia total!</p>
+      <p style="font-size:13px; margin:0;">Nenhuma divergência encontrada. Concordância total!</p>
     </div>
   {% endif %}
 

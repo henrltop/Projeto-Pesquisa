@@ -7,7 +7,7 @@
     <div>
       <h1 style="font-size:20px; font-weight:600; margin:0;">Buscas</h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        pipelines de extracao + classificacao
+        pipelines de extração + classificação
       </p>
     </div>
     <div style="display:flex; gap:8px;">
@@ -23,7 +23,7 @@
           <th>Termo</th>
           <th>Anos</th>
           <th>Status</th>
-          <th class="num">Extraidos</th>
+          <th class="num">Extraídos</th>
           <th class="num">Rel.</th>
           <th class="num">Duv.</th>
           <th class="num">Desc.</th>
@@ -33,7 +33,8 @@
       </thead>
       <tbody>
         {% for j in jobs %}
-          <tr>
+          <tr class="row-link" data-href="{{ j.get_absolute_url }}" title="clique para abrir a busca"
+              style="cursor:pointer;">
             <td>
               <a href="{{ j.get_absolute_url }}"
                  style="color:var(--t-ink); text-decoration:none; font-weight:500;">{{ j.termo }}</a>
@@ -61,4 +62,13 @@
     </table>
   </div>
 </div>
+
+<script>
+  document.querySelectorAll("tr.row-link").forEach(function (tr) {
+    tr.addEventListener("click", function (ev) {
+      if (ev.target.closest("a, button, details, summary, input, select, label")) return;
+      window.location = tr.dataset.href;
+    });
+  });
+</script>
 {% endblock %}

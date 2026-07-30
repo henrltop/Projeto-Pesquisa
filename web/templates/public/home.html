@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}IOMAT Mineracao - painel publico{% endblock %}
+{% block title %}IOMAT Mineração - painel público{% endblock %}
 {% block content %}
 <div style="max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:24px;">
 
@@ -7,24 +7,24 @@
   <header style="text-align:center; padding:28px 0 8px;">
     <p class="t-mono" style="font-size:10px; letter-spacing:0.2em; text-transform:uppercase;
                               color:var(--t-ink-3); margin:0 0 8px;">
-      Corpus publico · auditavel
+      Corpus público · auditável
     </p>
     <h1 style="font-size:30px; font-weight:700; color:var(--t-ink); margin:0 0 8px;
                letter-spacing:-0.015em; line-height:1.15;">
-      Mapeamento da legislacao do ensino<br>superior tecnologico em Mato Grosso
+      Mapeamento da legislação do ensino<br>superior tecnológico em Mato Grosso
     </h1>
     <p class="t-mono" style="font-size:12px; color:var(--t-ink-3); margin:0;">
-      1961 – 2008 · Diario Oficial de MT
+      1961 – 2008 · Diário Oficial de MT
     </p>
     <p style="font-size:13px; color:var(--t-ink-2); max-width:640px; margin:16px auto 0; line-height:1.55;">
-      Projeto de pesquisa academico. Esta pagina mostra apenas os indicadores agregados do
-      corpus — sem identificacao de pessoas, estado operacional ou dados sensiveis.
+      Projeto de pesquisa acadêmico. Esta página mostra apenas os indicadores agregados do
+      corpus — sem identificação de pessoas, estado operacional ou dados sensíveis.
     </p>
   </header>
 
   {# ---- KPIs ---- #}
   <div class="kpi-row" style="grid-template-columns:repeat(4, 1fr);">
-    {% include "_partials/_kpi_card.html" with label="Paginas processadas"  value=total_processados %}
+    {% include "_partials/_kpi_card.html" with label="Páginas processadas"  value=total_processados %}
     {% include "_partials/_kpi_card.html" with label="Relevantes (IA)"       value=relevantes_ia %}
     {% include "_partials/_kpi_card.html" with label="Aprovados (humano)"    value=aprovados_manual %}
     {% include "_partials/_kpi_card.html" with label="Tipos de ato"          value=tipos_distintos sub="distintos" %}
@@ -93,7 +93,7 @@
             Cobertura do corpus
           </h2>
           <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-            paginas processadas por ano · {{ cobertura.ano_min }}–{{ cobertura.ano_max }} ·
+            páginas processadas por ano · {{ cobertura.ano_min }}–{{ cobertura.ano_max }} ·
             max {{ cobertura.max_total }}/ano
           </p>
         </div>
@@ -101,11 +101,11 @@
 
       <div class="gh-heatmap">
         <div class="gh-heatmap-row">
-          <div class="gh-heatmap-label">paginas</div>
+          <div class="gh-heatmap-label">páginas</div>
           <div class="gh-heatmap-cells">
             {% for c in cobertura.anos %}
               <div class="gh-heatmap-cell i{{ c.intensidade }}"
-                   title="{{ c.ano }}: {{ c.total }} pagina{{ c.total|pluralize }}"></div>
+                   title="{{ c.ano }}: {{ c.total }} página{{ c.total|pluralize }}"></div>
             {% endfor %}
           </div>
         </div>
@@ -158,7 +158,7 @@
     {# Por decada #}
     <section class="t-card" style="padding:20px;">
       <h2 style="font-size:13px; font-weight:600; color:var(--t-ink); margin:0 0 14px;">
-        Relevantes por decada
+        Relevantes por década
       </h2>
       {% if decadas %}
         <div style="display:flex; align-items:flex-end; gap:8px; height:160px; padding-top:10px;">
@@ -184,7 +184,7 @@
   <footer style="text-align:center; padding:20px 0 40px; border-top:1px solid var(--t-rule); margin-top:8px;">
     <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:0;">
       Projeto de pesquisa · Universidade Estadual de Mato Grosso<br>
-      Todos os dados derivam do Diario Oficial de MT (fonte publica)
+      Todos os dados derivam do Diário Oficial de MT (fonte pública)
     </p>
   </footer>
 </div>

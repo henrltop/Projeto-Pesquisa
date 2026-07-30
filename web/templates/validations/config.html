@@ -1,12 +1,12 @@
 {% extends "base.html" %}
-{% block title %}Validacao para Artigo - IOMAT{% endblock %}
+{% block title %}Validação para Artigo - IOMAT{% endblock %}
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
 
   <div>
-    <h1 style="font-size:20px; font-weight:600; margin:0;">Validacao para Artigo</h1>
+    <h1 style="font-size:20px; font-weight:600; margin:0;">Validação para Artigo</h1>
     <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-      avaliacao cega para medir concordancia IA vs. humano
+      avaliação cega para medir concordância IA vs. humano
     </p>
   </div>
 
@@ -14,7 +14,7 @@
   {% if sessao_ativa %}
     <div class="t-card" style="border-left:3px solid var(--t-accent);">
       <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                color:var(--t-ink-3); margin:0 0 10px;">Sessao em andamento</p>
+                                color:var(--t-ink-3); margin:0 0 10px;">Sessão em andamento</p>
       <div style="display:flex; align-items:center; gap:12px; margin:0 0 12px;">
         <span style="font-size:14px; font-weight:600;">
           {{ sessao_ativa.total_avaliados }} / {{ sessao_ativa.items.count }} documentos
@@ -28,7 +28,7 @@
       </div>
       <div style="display:flex; gap:8px;">
         <a class="t-btn t-btn-primary" href="{% url 'validations:review' session_id=sessao_ativa.pk %}">
-          Continuar sessao
+          Continuar sessão
         </a>
       </div>
     </div>
@@ -48,16 +48,16 @@
       </div>
       <div class="t-card" style="padding:12px 14px;">
         <p class="t-mono" style="font-size:10px; color:var(--t-accent); margin:0 0 4px;">PASSO 2</p>
-        <p style="font-size:12px; font-weight:600; margin:0 0 2px;">Avaliacao cega</p>
+        <p style="font-size:12px; font-weight:600; margin:0 0 2px;">Avaliação cega</p>
         <p style="font-size:11px; color:var(--t-ink-3); margin:0; line-height:1.5;">
-          Voce le so o texto, sem ver a IA. A classificacao dela e revelada apos cada voto.
+          Você lê só o texto, sem ver a IA. A classificação dela é revelada após cada voto.
         </p>
       </div>
       <div class="t-card" style="padding:12px 14px;">
         <p class="t-mono" style="font-size:10px; color:var(--t-accent); margin:0 0 4px;">PASSO 3</p>
-        <p style="font-size:12px; font-weight:600; margin:0 0 2px;">Metricas</p>
+        <p style="font-size:12px; font-weight:600; margin:0 0 2px;">Métricas</p>
         <p style="font-size:11px; color:var(--t-ink-3); margin:0; line-height:1.5;">
-          Concordancia geral e por categoria, com exportacao em CSV para o artigo.
+          Concordância geral e por categoria, com exportação em CSV para o artigo.
         </p>
       </div>
     </div>
@@ -65,29 +65,29 @@
     <form method="post" class="t-card" novalidate style="display:flex; flex-direction:column; gap:16px;">
       {% csrf_token %}
       <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                color:var(--t-ink-3); margin:0;">Nova sessao de validacao</p>
+                                color:var(--t-ink-3); margin:0;">Nova sessão de validação</p>
 
       {# Disponibilidade por categoria #}
       <div style="display:flex; gap:8px; flex-wrap:wrap;">
         <div style="flex:1; min-width:130px; padding:10px 12px; border:1px solid var(--t-rule); border-radius:6px;">
           <p class="t-mono" style="font-size:10px; color:var(--t-ok); margin:0;">RELEVANTES</p>
           <p class="t-mono" style="font-size:16px; font-weight:600; margin:2px 0 0;">{{ pools.relevante }}</p>
-          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponiveis p/ sorteio</p>
+          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponíveis p/ sorteio</p>
         </div>
         <div style="flex:1; min-width:130px; padding:10px 12px; border:1px solid var(--t-rule); border-radius:6px;">
           <p class="t-mono" style="font-size:10px; color:var(--t-warn); margin:0;">DUVIDOSOS</p>
           <p class="t-mono" style="font-size:16px; font-weight:600; margin:2px 0 0;">{{ pools.duvidoso }}</p>
-          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponiveis p/ sorteio</p>
+          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponíveis p/ sorteio</p>
         </div>
         <div style="flex:1; min-width:130px; padding:10px 12px; border:1px solid var(--t-rule); border-radius:6px;">
           <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:0;">IRRELEVANTES</p>
           <p class="t-mono" style="font-size:16px; font-weight:600; margin:2px 0 0;">{{ pools.irrelevante }}</p>
-          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponiveis p/ sorteio</p>
+          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponíveis p/ sorteio</p>
         </div>
       </div>
       {% if max_equilibrado %}
         <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:-8px 0 0;">
-          maior amostra equilibrada possivel: <strong style="color:var(--t-ink);">{{ max_equilibrado }}</strong> documentos
+          maior amostra equilibrada possível: <strong style="color:var(--t-ink);">{{ max_equilibrado }}</strong> documentos
           — pedindo mais que isso, a categoria mais escassa entra com menos itens
         </p>
       {% endif %}
@@ -105,7 +105,7 @@
             </span>
           </div>
           <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:4px 0 0;">
-            minimo 30 · maximo 300 · multiplo de 3 (dividido igualmente entre as 3 categorias)
+            mínimo 30 · máximo 300 · múltiplo de 3 (dividido igualmente entre as 3 categorias)
           </p>
           {% if form.tamanho_amostra.errors %}
             <p class="t-mono" style="font-size:11px; color:var(--t-err); margin:4px 0 0;">
@@ -122,15 +122,15 @@
           <div class="t-card" style="margin:8px 0 0; padding:10px 12px; border-color:var(--t-warn);
                                       background:color-mix(in oklab, var(--t-warn) 6%, var(--t-surface));">
             <p class="t-mono" style="font-size:10px; color:var(--t-warn); margin:0; line-height:1.6;">
-              ⚠ Atencao: avaliacoes anteriores nao foram feitas em condicoes cegas.
-              Marca-las pode introduzir vies nos resultados da validacao.
+              ⚠ Atenção: avaliações anteriores não foram feitas em condições cegas.
+              Marcá-las pode introduzir viés nos resultados da validação.
               Recomendado desmarcar para dados mais confiáveis.
             </p>
           </div>
         </div>
 
-        <button class="t-btn t-btn-primary" style="align-self:flex-start; padding:8px 20px;">
-          Iniciar sessao de validacao
+        <button class="t-btn t-btn-ok" style="align-self:flex-start; padding:8px 20px;">
+          Iniciar sessão de validação
         </button>
       </div>
     </form>
@@ -141,7 +141,7 @@
     <div class="t-card" style="padding:0; overflow:hidden;">
       <div style="padding:14px 16px 10px;">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                  color:var(--t-ink-3); margin:0;">Sessoes concluidas</p>
+                                  color:var(--t-ink-3); margin:0;">Sessões concluídas</p>
       </div>
       <table class="t-table">
         <thead>
@@ -149,7 +149,7 @@
             <th class="num">#</th>
             <th>Data</th>
             <th class="num">Amostra</th>
-            <th class="num">Concordancia</th>
+            <th class="num">Concordância</th>
             <th>Reaproveitou</th>
             <th></th>
           </tr>
@@ -161,7 +161,7 @@
               <td class="t-mono" style="font-size:11px;">{{ s.created_at|date:"d/m/Y H:i" }}</td>
               <td class="num t-mono">{{ s.tamanho_amostra }}</td>
               <td class="num t-mono" style="font-weight:600;">{{ s.concordancia_pct }}%</td>
-              <td>{% if s.aproveitou_avaliados %}Sim{% else %}Nao{% endif %}</td>
+              <td>{% if s.aproveitou_avaliados %}Sim{% else %}Não{% endif %}</td>
               <td class="num" style="white-space:nowrap;">
                 <a href="{% url 'validations:result' session_id=s.pk %}"
                    style="color:var(--t-accent); text-decoration:none; font-size:11px;">resultado</a>

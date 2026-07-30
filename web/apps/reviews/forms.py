@@ -26,7 +26,7 @@ class ReviewForm(forms.ModelForm):
             "decisao": forms.RadioSelect(),
             "comentario": forms.Textarea(attrs={
                 "rows": 3, "class": "form-input",
-                "placeholder": "Obrigatorio apenas se discordar da IA",
+                "placeholder": "Obrigatório apenas se discordar da IA",
             }),
         }
 
@@ -44,7 +44,7 @@ class ReviewForm(forms.ModelForm):
         if concordante is not None and decisao and decisao != concordante and not comentario:
             self.add_error(
                 "comentario",
-                "Justifique ao discordar da classificacao da IA.",
+                "Justifique ao discordar da classificação da IA.",
             )
         return cleaned
 

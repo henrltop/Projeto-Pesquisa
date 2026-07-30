@@ -81,7 +81,7 @@
     overlay.style.cssText = "position:fixed;inset:0;background:rgba(0,0,0,0.35);z-index:9999;display:flex;align-items:flex-start;justify-content:center;padding-top:12vh;";
     overlay.innerHTML = [
       '<div style="width:min(560px,92vw);background:var(--t-surface);border:1px solid var(--t-rule);border-radius:8px;overflow:hidden;font-family:var(--sans);">',
-      '  <input id="iomat-palette-input" placeholder="Buscar tela... (P painel, B buscas, D documentos, R revisao)" style="width:100%;border:0;padding:14px 16px;background:var(--t-surface);color:var(--t-ink);font-size:13px;outline:none;border-bottom:1px solid var(--t-rule);" />',
+      '  <input id="iomat-palette-input" placeholder="Buscar tela... (P painel, B buscas, D documentos, R revisão)" style="width:100%;border:0;padding:14px 16px;background:var(--t-surface);color:var(--t-ink);font-size:13px;outline:none;border-bottom:1px solid var(--t-rule);" />',
       '  <div id="iomat-palette-list"></div>',
       '</div>'
     ].join("");
@@ -92,15 +92,17 @@
       { k: "Buscas",     u: routes.buscas },
       { k: "Nova busca", u: routes.buscas_nova },
       { k: "Documentos", u: routes.documentos },
-      { k: "Fila de revisao", u: routes.revisao },
-      { k: "Validacao",  u: routes.validacao },
+      { k: "Fila de revisão", u: routes.revisao },
+      { k: "Validação",  u: routes.validacao },
       { k: "Perfil",     u: routes.perfil }
     ].filter(function(x){ return !!x.u; });
 
+    // comparacao sem acentos: digitar "revisao" encontra "Revisão"
+    function norm(s) { return s.toLowerCase().normalize("NFD").replace(/[̀-ͯ]/g, ""); }
     function render(q) {
       var list = document.getElementById("iomat-palette-list");
       list.innerHTML = "";
-      items.filter(function (x) { return !q || x.k.toLowerCase().indexOf(q.toLowerCase()) >= 0; })
+      items.filter(function (x) { return !q || norm(x.k).indexOf(norm(q)) >= 0; })
         .forEach(function (x, i) {
           var row = document.createElement("a");
           row.href = x.u;

@@ -47,7 +47,7 @@ def _request_json(url: str, params: dict, retries: int = 3, timeout: int = 20) -
             raise IomatError("IOMAT bloqueou a conexao (firewall).")
         except requests.exceptions.HTTPError as exc:
             raise IomatError(f"HTTP {res.status_code} ao chamar IOMAT: {exc}")
-    raise IomatError("Esgotadas as tentativas de conexao com o IOMAT.")
+    raise IomatError("Esgotadas as tentativas de conexão com o IOMAT.")
 
 
 def buscar_por_ano(termo: str, ano: int, exata: bool = True, max_paginas: int = 200) -> Iterator[Hit]:

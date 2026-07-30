@@ -6,7 +6,7 @@
   <div>
     <h1 style="font-size:20px; font-weight:600; margin:0;">Comparar buscas</h1>
     <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-      classificacoes lado a lado, documento a documento
+      classificações lado a lado, documento a documento
     </p>
   </div>
 
@@ -41,7 +41,7 @@
           </span>
         </label>
       {% empty %}
-        <p style="font-size:12px; color:var(--t-ink-3); margin:0;">Nenhuma busca concluida para comparar.</p>
+        <p style="font-size:12px; color:var(--t-ink-3); margin:0;">Nenhuma busca concluída para comparar.</p>
       {% endfor %}
     </div>
 
@@ -49,7 +49,7 @@
       <button class="t-btn t-btn-primary" style="padding:6px 20px;">Comparar</button>
       <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--t-ink-2); cursor:pointer;">
         <input type="checkbox" name="divergentes" value="1" {% if so_divergentes %}checked{% endif %}>
-        mostrar so divergentes
+        mostrar só divergentes
       </label>
     </div>
   </form>
@@ -58,17 +58,17 @@
   {% if jobs %}
   <div class="kpi-row" style="grid-template-columns:repeat(4, 1fr);">
     {% include "_partials/_kpi_card.html" with label="Documentos" value=total sub="no conjunto das buscas" %}
-    {% include "_partials/_kpi_card.html" with label="Comparaveis" value=n_comparaveis sub="presentes em 2+ buscas" %}
-    {% include "_partials/_kpi_card.html" with label="Divergentes" value=n_divergentes sub="classificacao diferente" %}
+    {% include "_partials/_kpi_card.html" with label="Comparáveis" value=n_comparaveis sub="presentes em 2+ buscas" %}
+    {% include "_partials/_kpi_card.html" with label="Divergentes" value=n_divergentes sub="classificação diferente" %}
     <div class="kpi-cell">
-      <div class="kpi-label">Concordancia</div>
+      <div class="kpi-label">Concordância</div>
       <div class="kpi-value"
            {% if pct_concordancia is not None %}
              style="color:{% if pct_concordancia >= 70 %}var(--t-ok){% elif pct_concordancia >= 50 %}var(--t-warn){% else %}var(--t-err){% endif %};"
            {% endif %}>
         {% if pct_concordancia is not None %}{{ pct_concordancia }}%{% else %}—{% endif %}
       </div>
-      <div class="kpi-sub">entre comparaveis</div>
+      <div class="kpi-sub">entre comparáveis</div>
     </div>
   </div>
 
@@ -78,7 +78,7 @@
       <thead>
         <tr>
           <th class="num" style="position:sticky; top:0; background:var(--t-surface); z-index:2;">Ano</th>
-          <th style="position:sticky; top:0; background:var(--t-surface); z-index:2;">Edicao/Pag</th>
+          <th style="position:sticky; top:0; background:var(--t-surface); z-index:2;">Edição/Pág</th>
           {% for j in jobs %}
             <th style="position:sticky; top:0; background:var(--t-surface); z-index:2;"
                 title="{{ j.termo }} ({{ j.ano_inicio }}–{{ j.ano_fim }})">
@@ -104,7 +104,7 @@
                 {% if c %}
                   <div style="display:flex; align-items:center; gap:4px; margin-bottom:2px;">
                     {% include "_partials/_status_pill.html" with status=c.classificacao label=c.get_classificacao_display %}
-                    {% if c.com_contexto %}<span class="t-mono" style="font-size:8px; color:var(--t-accent);" title="classificado com contexto de paginas vizinhas">CTX</span>{% endif %}
+                    {% if c.com_contexto %}<span class="t-mono" style="font-size:8px; color:var(--t-accent);" title="classificado com contexto de páginas vizinhas">CTX</span>{% endif %}
                   </div>
                   {% if c.tipo_ato %}<div style="font-size:10px; font-weight:600; color:var(--t-ink-2);">{{ c.tipo_ato }}</div>{% endif %}
                   {% if c.justificativa %}
@@ -112,7 +112,7 @@
                          title="{{ c.justificativa }}">{{ c.justificativa|truncatechars:140 }}</div>
                   {% endif %}
                 {% else %}
-                  <span style="color:var(--t-ink-3); font-size:11px;" title="documento nao classificado por esta busca">—</span>
+                  <span style="color:var(--t-ink-3); font-size:11px;" title="documento não classificado por esta busca">—</span>
                 {% endif %}
               </td>
             {% endfor %}

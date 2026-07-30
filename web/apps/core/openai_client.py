@@ -248,7 +248,7 @@ class OpenAIClassifier:
                         continue
                     # Falha final: propaga pra task marcar como erro (nao como duvidoso silencioso)
                     raise ClassificacaoParseError(
-                        f"Modelo nao retornou JSON valido apos {retries} tentativas. "
+                        f"Modelo não retornou JSON válido após {retries} tentativas. "
                         f"Ultima resposta crua (trecho): {resposta_crua[:300]!r}",
                         resposta_crua=resposta_crua,
                     )
@@ -272,7 +272,7 @@ class OpenAIClassifier:
                         )
                         continue
                     raise ClassificacaoParseError(
-                        f"Modelo nao retornou 'classificacao' valida apos {retries} tentativas. "
+                        f"Modelo não retornou 'classificacao' válida após {retries} tentativas. "
                         f"Ultima resposta (trecho): {resposta_crua[:300]!r}",
                         resposta_crua=resposta_crua,
                     )
@@ -295,4 +295,4 @@ class OpenAIClassifier:
                     time.sleep(3)
                     continue
                 raise
-        raise RuntimeError(f"Falha ao classificar apos {retries} tentativas: {ultimo_erro}")
+        raise RuntimeError(f"Falha ao classificar após {retries} tentativas: {ultimo_erro}")
