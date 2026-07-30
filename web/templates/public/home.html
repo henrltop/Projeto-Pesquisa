@@ -1,20 +1,17 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}IOMAT Mineração - painel público{% endblock %}
 {% block content %}
 <div style="max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:24px;">
 
   {# ---- Hero ---- #}
   <header style="text-align:center; padding:28px 0 8px;">
-    <p class="t-mono" style="font-size:10px; letter-spacing:0.2em; text-transform:uppercase;
-                              color:var(--t-ink-3); margin:0 0 8px;">
-      Corpus público · auditável
-    </p>
     <h1 style="font-size:30px; font-weight:700; color:var(--t-ink); margin:0 0 8px;
                letter-spacing:-0.015em; line-height:1.15;">
-      Mapeamento da legislação do ensino<br>superior tecnológico em Mato Grosso
+      Mapeamento da Legislação do Ensino<br>Superior Tecnológico em Mato Grosso
     </h1>
     <p class="t-mono" style="font-size:12px; color:var(--t-ink-3); margin:0;">
-      1961 – 2008 · Diário Oficial de MT
+      1961 – 2008 · Diário Oficial de MT (IOMAT)
     </p>
     <p style="font-size:13px; color:var(--t-ink-2); max-width:640px; margin:16px auto 0; line-height:1.55;">
       Projeto de pesquisa acadêmico. Esta página mostra apenas os indicadores agregados do
@@ -182,9 +179,27 @@
 
   {# ---- Rodape institucional ---- #}
   <footer style="text-align:center; padding:20px 0 40px; border-top:1px solid var(--t-rule); margin-top:8px;">
+    <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:0 0 20px;
+                              text-transform:uppercase; letter-spacing:0.15em;">
+      Apoio institucional
+    </p>
+    <div style="display:flex; justify-content:center; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+      <div style="background:#fff; border-radius:10px; padding:12px 22px; display:flex; align-items:center;">
+        <img src="{% static 'img/logo-ifmt.png' %}" alt="Instituto Federal de Mato Grosso - Campus Cuiabá"
+             style="height:56px; width:auto; display:block;">
+      </div>
+      <div style="background:#fff; border-radius:10px; padding:12px 22px; display:flex; align-items:center;">
+        <img src="{% static 'img/logo-cnpq.png' %}" alt="CNPq - Conselho Nacional de Desenvolvimento Científico e Tecnológico"
+             style="height:48px; width:auto; display:block;">
+      </div>
+      <div style="background:#fff; border-radius:10px; padding:12px 22px; display:flex; align-items:center;">
+        <img src="{% static 'img/logo-fapemat-mt.png' %}" alt="FAPEMAT - Fundação de Amparo à Pesquisa do Estado de Mato Grosso / Governo de Mato Grosso"
+             style="height:56px; width:auto; display:block;">
+      </div>
+    </div>
     <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:0;">
       Projeto de pesquisa · IFMT - Instituto Federal de Mato Grosso - Campus Cuiabá cel. Octayde Jorge da Silva<br>
-      Todos os dados derivam do Diário Oficial de MT (fonte pública)
+      Todos os dados derivam do Diário Oficial de MT - IOMAT (fonte pública)
     </p>
   </footer>
 </div>

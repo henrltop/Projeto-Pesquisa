@@ -2,13 +2,9 @@
 {% load static %}
 <aside class="app-sidebar tech-sidebar">
   <div class="tech-sidebar-header">
-    <div class="tech-logo">I</div>
+    <div class="tech-logo">{% if user.is_authenticated %}{{ user.username|first|upper }}{% else %}V{% endif %}</div>
     <div>
-      <div class="tech-product-name">IOMAT Mineração</div>
-      <div class="tech-product-sub">
-        v0.2 ·
-        {% if user.is_authenticated %}{{ user.username }}{% else %}visitante{% endif %}
-      </div>
+      <div class="tech-product-name">{% if user.is_authenticated %}{{ user.username }}{% else %}Visitante{% endif %}</div>
     </div>
   </div>
 
@@ -76,7 +72,6 @@
   {% endif %}
 
   <div class="tech-sidebar-footer">
-    <span>api: ok</span>
-    <span>⌘ K</span>
+    <span>v0.3</span>
   </div>
 </aside>
