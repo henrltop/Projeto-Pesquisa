@@ -12,27 +12,42 @@ Requer no contexto: doc, paginas_ato (lista), termo_buscado (str).
      data-paginas="{{ paginas_ato|join:',' }}"
      data-alvo="{{ doc.pagina }}"
      data-termo="{{ termo_buscado }}">
-  <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin:0 0 8px; flex-wrap:wrap;">
-    <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                              color:var(--t-ink-3); margin:0;">PDF do ato</p>
-    <div style="display:flex; gap:6px; align-items:center;">
-      <button type="button" id="pdf-mark" class="t-btn t-btn-ghost" style="font-size:10px; padding:2px 8px;">Marcar no PDF</button>
-      <a id="pdf-newtab" class="t-btn t-btn-ghost" style="font-size:10px; padding:2px 8px;" target="_blank" href="#">abrir em nova aba</a>
-    </div>
+  <div style="display:flex; align-items:center; gap:8px; margin:0 0 8px; flex-wrap:wrap;">
+    <button type="button" id="pdf-mark" style="display:inline-flex; align-items:center; gap:5px;
+            font-size:11px; padding:4px 10px; border-radius:var(--radius-sm); cursor:pointer;
+            color:var(--t-warn); background:color-mix(in oklab, var(--t-warn) 12%, var(--t-surface));
+            border:1px solid color-mix(in oklab, var(--t-warn) 45%, var(--t-rule));">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 11-6 6v3h3l6-6"/><path d="m14.5 5.5 4 4"/><path d="m17 3 4 4-8.5 8.5-4-4Z"/></svg>
+      <span id="pdf-mark-label">Marcar no PDF</span>
+    </button>
+    <a id="pdf-newtab" target="_blank" href="#"
+       style="display:inline-flex; align-items:center; gap:5px; text-decoration:none;
+              font-size:11px; padding:4px 10px; border-radius:var(--radius-sm);
+              color:var(--t-accent); background:color-mix(in oklab, var(--t-accent) 10%, var(--t-surface));
+              border:1px solid color-mix(in oklab, var(--t-accent) 40%, var(--t-rule));">
+      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+      abrir em nova aba
+    </a>
   </div>
 
   {# Carrossel: pagina-alvo no centro, vizinhas pelas setas #}
   <div style="display:flex; align-items:center; gap:8px;">
     <button type="button" id="pdf-prev" class="t-btn t-btn-ghost" style="font-size:18px; padding:8px 12px;">‹</button>
     <div style="flex:1; min-width:0;">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin:0 0 6px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin:0 0 6px; gap:8px; flex-wrap:wrap;">
         <span id="pdf-label" class="t-mono" style="font-size:10px; color:var(--t-ink-3);">carregando...</span>
+        <div style="display:flex; align-items:center; gap:2px;">
+          <button type="button" id="pdf-zoom-out" class="t-btn t-btn-ghost" style="font-size:13px; padding:2px 9px;" title="Diminuir zoom">−</button>
+          <span id="pdf-zoom-label" class="t-mono" style="font-size:10px; color:var(--t-ink-3); width:38px; text-align:center;">100%</span>
+          <button type="button" id="pdf-zoom-in" class="t-btn t-btn-ghost" style="font-size:13px; padding:2px 9px;" title="Aumentar zoom">+</button>
+          <button type="button" id="pdf-zoom-reset" class="t-btn t-btn-ghost" style="font-size:10px; padding:2px 8px; margin-left:4px;" title="Ajustar à largura">ajustar</button>
+        </div>
       </div>
       <div id="pdf-stage"
            style="overflow:auto; background:var(--t-surface-2); height:760px;
-                  display:flex; align-items:flex-start; justify-content:center; padding:12px;
+                  display:flex; align-items:flex-start; padding:12px;
                   border:1px solid var(--t-rule); border-radius:4px;">
-        <div id="pdf-holder" style="position:relative; line-height:0;">
+        <div id="pdf-holder" style="position:relative; line-height:0; margin:0 auto;">
           <canvas id="pdf-canvas"></canvas>
           <div id="pdf-textlayer" class="textLayer"></div>
         </div>
@@ -82,6 +97,14 @@ Requer no contexto: doc, paginas_ato (lista), termo_buscado (str).
   var newtab = document.getElementById("pdf-newtab");
   var dotsBox = document.getElementById("pdf-dots");
   var btnMark = document.getElementById("pdf-mark");
+  var zoomLabel = document.getElementById("pdf-zoom-label");
+  var btnZoomIn = document.getElementById("pdf-zoom-in");
+  var btnZoomOut = document.getElementById("pdf-zoom-out");
+  var btnZoomReset = document.getElementById("pdf-zoom-reset");
+
+  var currentPage = null;   // pagina pdf.js atualmente exibida (reaproveitada ao mudar o zoom)
+  var zoomFactor = 1;       // multiplicador sobre o "ajustar a largura"
+  var ZOOM_MIN = 0.5, ZOOM_MAX = 3, ZOOM_STEP = 0.25;
 
   function norm(s){ return (s||"").toLowerCase()
     .replace(/[áàâãä]/g,"a").replace(/[éèêë]/g,"e").replace(/[íìîï]/g,"i")
@@ -147,24 +170,67 @@ Requer no contexto: doc, paginas_ato (lista), termo_buscado (str).
     });
   }
 
+  function fitScale(page){
+    var avail = stage.clientWidth - 24;
+    var vp0 = page.getViewport({scale:1});
+    return avail / vp0.width;
+  }
+
+  function atualizarZoomLabel(){
+    if (zoomLabel) zoomLabel.textContent = Math.round(zoomFactor*100) + "%";
+    if (btnZoomOut) btnZoomOut.disabled = zoomFactor <= ZOOM_MIN;
+    if (btnZoomIn) btnZoomIn.disabled = zoomFactor >= ZOOM_MAX;
+  }
+
+  // Desenha a pagina ja carregada no canvas, no zoom atual.
+  // Renderiza a resolucao interna do canvas multiplicada pelo devicePixelRatio
+  // (senao fica borrado em telas HiDPI/retina, que sao a maioria hoje).
+  function desenharPagina(page){
+    var outputScale = window.devicePixelRatio || 1;
+    var scale = fitScale(page) * zoomFactor;
+    var vp = page.getViewport({scale: scale});
+
+    canvas.width  = Math.floor(vp.width  * outputScale);
+    canvas.height = Math.floor(vp.height * outputScale);
+    canvas.style.width  = vp.width  + "px";
+    canvas.style.height = vp.height + "px";
+    holder.style.width = vp.width+"px"; holder.style.height = vp.height+"px";
+    textlayer.innerHTML=""; textlayer.style.width=vp.width+"px"; textlayer.style.height=vp.height+"px";
+    textlayer.style.setProperty("--scale-factor", scale);
+
+    var transform = outputScale !== 1 ? [outputScale, 0, 0, outputScale, 0, 0] : undefined;
+    var task = page.render({canvasContext: canvas.getContext("2d"), viewport: vp, transform: transform});
+    atualizarZoomLabel();
+    return task.promise.then(function(){ return page.getTextContent(); }).then(function(tc){
+      return pdfjsLib.renderTextLayer({textContent: tc, container: textlayer, viewport: vp, textDivs: []}).promise;
+    }).then(function(){ aplicarHighlight(); }).catch(function(){});
+  }
+
   function renderPdf(url){
     pdfjsLib.getDocument(url).promise.then(function(pdf){ return pdf.getPage(1); }).then(function(page){
-      var avail = stage.clientWidth - 24;
-      var vp0 = page.getViewport({scale:1});
-      var scale = Math.min(avail/vp0.width, 2.0);
-      var vp = page.getViewport({scale:scale});
-      canvas.width=vp.width; canvas.height=vp.height;
-      holder.style.width=vp.width+"px"; holder.style.height=vp.height+"px";
-      textlayer.innerHTML=""; textlayer.style.width=vp.width+"px"; textlayer.style.height=vp.height+"px";
-      textlayer.style.setProperty("--scale-factor", scale);
-      var task = page.render({canvasContext: canvas.getContext("2d"), viewport: vp});
-      task.promise.then(function(){ return page.getTextContent(); }).then(function(tc){
-        return pdfjsLib.renderTextLayer({textContent: tc, container: textlayer, viewport: vp, textDivs: []}).promise;
-      }).then(function(){ aplicarHighlight(); }).catch(function(){});
+      currentPage = page;
+      zoomFactor = 1;   // cada pagina nova comeca ajustada a largura
+      desenharPagina(page);
     }).catch(function(){
       stage.innerHTML='<p style="color:var(--t-err); font-size:12px; margin:auto;">Erro ao renderizar o PDF.</p>';
     });
   }
+
+  if (btnZoomIn) btnZoomIn.onclick = function(){
+    if (!currentPage) return;
+    zoomFactor = Math.min(ZOOM_MAX, +(zoomFactor + ZOOM_STEP).toFixed(2));
+    desenharPagina(currentPage);
+  };
+  if (btnZoomOut) btnZoomOut.onclick = function(){
+    if (!currentPage) return;
+    zoomFactor = Math.max(ZOOM_MIN, +(zoomFactor - ZOOM_STEP).toFixed(2));
+    desenharPagina(currentPage);
+  };
+  if (btnZoomReset) btnZoomReset.onclick = function(){
+    if (!currentPage) return;
+    zoomFactor = 1;
+    desenharPagina(currentPage);
+  };
 
   function mostrar(){
     var pagina = paginas[idx];
@@ -190,7 +256,8 @@ Requer no contexto: doc, paginas_ato (lista), termo_buscado (str).
     if (!palavras.length){ btnMark.style.display="none"; }
     btnMark.onclick=function(){
       marcado=!marcado;
-      btnMark.textContent = marcado ? "Desmarcar PDF" : "Marcar no PDF";
+      var lbl = document.getElementById("pdf-mark-label");
+      if (lbl) lbl.textContent = marcado ? "Desmarcar PDF" : "Marcar no PDF";
       aplicarHighlight();
     };
   }

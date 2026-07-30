@@ -87,6 +87,13 @@ body {
 .app-topbar  { grid-column: 2; grid-row: 1; }
 .app-main    { grid-column: 2; grid-row: 2; padding: 24px; }
 
+.app-shell--no-sidebar { grid-template-columns: 1fr; }
+.app-shell--no-sidebar .app-topbar { grid-column: 1; }
+.app-shell--no-sidebar .app-main   { grid-column: 1; }
+
+.app-shell--no-topbar { grid-template-rows: 1fr; }
+.app-shell--no-topbar .app-main { grid-row: 1; }
+
 @media (max-width: 900px) {
   .app-shell { grid-template-columns: 1fr; grid-template-rows: 48px auto 1fr; }
   .app-sidebar { display: none; }

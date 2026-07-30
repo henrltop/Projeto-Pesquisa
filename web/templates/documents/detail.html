@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load documents_extras %}
 {% block title %}Documento #{{ doc.id }} - IOMAT{% endblock %}
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
@@ -10,12 +11,18 @@
         {{ doc.nome_edicao|default:doc.edicao_id }} <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">/ pág {{ doc.pagina }}</span>
       </h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        {{ doc.data_pub }} · ano {{ doc.ano }} · id da edição no IOMAT: {{ doc.edicao_id }}
+        {{ doc.data_pub|data_br }} · ano {{ doc.ano }} · id da edição no IOMAT: {{ doc.edicao_id }}
       </p>
     </div>
-    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
       {% if doc.link_oficial %}
-        <a class="t-btn t-btn-ghost" target="_blank" rel="noopener" href="{{ doc.link_oficial }}">Ver no IOMAT</a>
+        <a target="_blank" rel="noopener" href="{{ doc.link_oficial }}"
+           style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600;
+                  padding:8px 16px; border-radius:var(--radius-md); text-decoration:none;
+                  color:#fff; background:var(--t-ok); border:1px solid var(--t-ok);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          Ver no IOMAT
+        </a>
       {% endif %}
       {% if doc.caminho_pdf %}
         <a class="t-btn t-btn-ghost" target="_blank" href="{% url 'documents:pagina_pdf' doc.id doc.pagina %}">PDF em nova aba</a>
