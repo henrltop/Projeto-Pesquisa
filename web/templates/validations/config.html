@@ -36,26 +36,77 @@
 
   {# ---- Nova sessao ---- #}
   {% if not sessao_ativa %}
-    <form method="post" class="t-card">
+
+    {# Como funciona: 3 passos #}
+    <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:8px;">
+      <div class="t-card" style="padding:12px 14px;">
+        <p class="t-mono" style="font-size:10px; color:var(--t-accent); margin:0 0 4px;">PASSO 1</p>
+        <p style="font-size:12px; font-weight:600; margin:0 0 2px;">Sorteio equilibrado</p>
+        <p style="font-size:11px; color:var(--t-ink-3); margin:0; line-height:1.5;">
+          O sistema sorteia partes iguais de relevantes, duvidosos e irrelevantes.
+        </p>
+      </div>
+      <div class="t-card" style="padding:12px 14px;">
+        <p class="t-mono" style="font-size:10px; color:var(--t-accent); margin:0 0 4px;">PASSO 2</p>
+        <p style="font-size:12px; font-weight:600; margin:0 0 2px;">Avaliacao cega</p>
+        <p style="font-size:11px; color:var(--t-ink-3); margin:0; line-height:1.5;">
+          Voce le so o texto, sem ver a IA. A classificacao dela e revelada apos cada voto.
+        </p>
+      </div>
+      <div class="t-card" style="padding:12px 14px;">
+        <p class="t-mono" style="font-size:10px; color:var(--t-accent); margin:0 0 4px;">PASSO 3</p>
+        <p style="font-size:12px; font-weight:600; margin:0 0 2px;">Metricas</p>
+        <p style="font-size:11px; color:var(--t-ink-3); margin:0; line-height:1.5;">
+          Concordancia geral e por categoria, com exportacao em CSV para o artigo.
+        </p>
+      </div>
+    </div>
+
+    <form method="post" class="t-card" novalidate style="display:flex; flex-direction:column; gap:16px;">
       {% csrf_token %}
       <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                color:var(--t-ink-3); margin:0 0 12px;">Nova sessao de validacao</p>
+                                color:var(--t-ink-3); margin:0;">Nova sessao de validacao</p>
 
-      <p style="font-size:12px; color:var(--t-ink-2); margin:0 0 16px; line-height:1.6;">
-        O sistema vai sortear documentos de 3 categorias (relevante, duvidoso, irrelevante)
-        em proporcoes iguais. Voce avalia cada texto <strong>sem ver a classificacao da IA</strong>,
-        que so sera revelada apos seu voto. Ao final, metricas de concordancia serao calculadas.
-      </p>
+      {# Disponibilidade por categoria #}
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <div style="flex:1; min-width:130px; padding:10px 12px; border:1px solid var(--t-rule); border-radius:6px;">
+          <p class="t-mono" style="font-size:10px; color:var(--t-ok); margin:0;">RELEVANTES</p>
+          <p class="t-mono" style="font-size:16px; font-weight:600; margin:2px 0 0;">{{ pools.relevante }}</p>
+          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponiveis p/ sorteio</p>
+        </div>
+        <div style="flex:1; min-width:130px; padding:10px 12px; border:1px solid var(--t-rule); border-radius:6px;">
+          <p class="t-mono" style="font-size:10px; color:var(--t-warn); margin:0;">DUVIDOSOS</p>
+          <p class="t-mono" style="font-size:16px; font-weight:600; margin:2px 0 0;">{{ pools.duvidoso }}</p>
+          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponiveis p/ sorteio</p>
+        </div>
+        <div style="flex:1; min-width:130px; padding:10px 12px; border:1px solid var(--t-rule); border-radius:6px;">
+          <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:0;">IRRELEVANTES</p>
+          <p class="t-mono" style="font-size:16px; font-weight:600; margin:2px 0 0;">{{ pools.irrelevante }}</p>
+          <p style="font-size:10px; color:var(--t-ink-3); margin:0;">disponiveis p/ sorteio</p>
+        </div>
+      </div>
+      {% if max_equilibrado %}
+        <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:-8px 0 0;">
+          maior amostra equilibrada possivel: <strong style="color:var(--t-ink);">{{ max_equilibrado }}</strong> documentos
+          — pedindo mais que isso, a categoria mais escassa entra com menos itens
+        </p>
+      {% endif %}
 
-      <div style="display:flex; flex-direction:column; gap:14px; max-width:480px;">
+      <div style="display:flex; flex-direction:column; gap:14px; max-width:520px;">
         <div>
           <label class="t-label">{{ form.tamanho_amostra.label }}</label>
-          {{ form.tamanho_amostra }}
-          {% if form.tamanho_amostra.help_text %}
-            <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:4px 0 0;">
-              {{ form.tamanho_amostra.help_text }}
-            </p>
-          {% endif %}
+          <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+            {{ form.tamanho_amostra }}
+            <span style="display:flex; gap:4px;">
+              <button type="button" class="t-btn t-btn-ghost preset-amostra" data-v="30"  style="font-size:11px; padding:4px 10px;">30</button>
+              <button type="button" class="t-btn t-btn-ghost preset-amostra" data-v="60"  style="font-size:11px; padding:4px 10px;">60</button>
+              <button type="button" class="t-btn t-btn-ghost preset-amostra" data-v="90"  style="font-size:11px; padding:4px 10px;">90</button>
+              <button type="button" class="t-btn t-btn-ghost preset-amostra" data-v="150" style="font-size:11px; padding:4px 10px;">150</button>
+            </span>
+          </div>
+          <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:4px 0 0;">
+            minimo 30 · maximo 300 · multiplo de 3 (dividido igualmente entre as 3 categorias)
+          </p>
           {% if form.tamanho_amostra.errors %}
             <p class="t-mono" style="font-size:11px; color:var(--t-err); margin:4px 0 0;">
               {{ form.tamanho_amostra.errors.0 }}
@@ -66,9 +117,7 @@
         <div>
           <label style="display:flex; align-items:flex-start; gap:8px; cursor:pointer; font-size:13px;">
             {{ form.aproveitou_avaliados }}
-            <span>
-              {{ form.aproveitou_avaliados.label }}
-            </span>
+            <span>{{ form.aproveitou_avaliados.label }}</span>
           </label>
           <div class="t-card" style="margin:8px 0 0; padding:10px 12px; border-color:var(--t-warn);
                                       background:color-mix(in oklab, var(--t-warn) 6%, var(--t-surface));">
@@ -128,4 +177,13 @@
   {% endif %}
 
 </div>
+
+<script>
+  document.querySelectorAll(".preset-amostra").forEach(function(btn){
+    btn.addEventListener("click", function(){
+      var input = document.querySelector("input[name=tamanho_amostra]");
+      if (input) { input.value = btn.dataset.v; input.focus(); }
+    });
+  });
+</script>
 {% endblock %}

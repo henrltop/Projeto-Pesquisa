@@ -32,6 +32,12 @@ class SessionConfigForm(forms.Form):
 
 
 class BlindReviewForm(forms.ModelForm):
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Sem a opcao vazia ("---------") que o ModelForm gera para campos blank:
+        # os radios devem ser exatamente as 4 decisoes (atalhos 1-4).
+        self.fields["decisao_humana"].choices = BlindItem.Decisao.choices
+
     class Meta:
         model = BlindItem
         fields = ("decisao_humana", "observacao")

@@ -90,7 +90,14 @@ class SearchJob(models.Model):
     def duracao_segundos(self) -> int | None:
         if not self.started_at:
             return None
-        fim = self.finished_at or _now()
+        if self.finished_at:
+            fim = self.finished_at
+        elif self.em_andamento:
+            fim = _now()
+        else:
+            # Job finalizado (cancelado/pausado/falhou) sem carimbo de fim:
+            # melhor nao exibir do que mostrar um relogio que cresce para sempre.
+            return None
         return max(0, int((fim - self.started_at).total_seconds()))
 
     @property

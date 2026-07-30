@@ -10,74 +10,113 @@
     </p>
   </div>
 
-  {# ---- Seletor de buscas ---- #}
-  <form method="get" class="t-card" style="display:flex; gap:12px; align-items:end; flex-wrap:wrap;">
-    <div style="flex:1; min-width:280px;">
-      <label class="t-label">Buscas a comparar (IDs separados por virgula)</label>
-      <input class="t-input" name="jobs" value="{{ ids_param }}" placeholder="ex: 19,31,32">
+  {# ---- Seletor de buscas (checkboxes, sem digitar IDs) ---- #}
+  <form method="get" class="t-card" style="display:flex; flex-direction:column; gap:12px;">
+    <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+                              color:var(--t-ink-3); margin:0;">
+      Buscas a comparar <span style="text-transform:none;">(marque 2 ou mais)</span>
+    </p>
+
+    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+      {% for b in todas_buscas %}
+        <label class="cmp-job-chip" style="display:flex; align-items:flex-start; gap:8px; padding:8px 12px;
+                      border:1px solid var(--t-rule); border-radius:6px; cursor:pointer;
+                      background:var(--t-surface); min-width:210px;">
+          <input type="checkbox" name="jobs" value="{{ b.id }}"
+                 style="margin-top:2px;"
+                 {% if b.id in ids_selecionados %}checked{% endif %}>
+          <span style="display:flex; flex-direction:column; gap:2px; min-width:0;">
+            <span style="font-size:12px; font-weight:600; color:var(--t-ink);
+                         white-space:nowrap; overflow:hidden; text-overflow:ellipsis; max-width:220px;">
+              #{{ b.id }} · {{ b.termo|truncatechars:26 }}
+            </span>
+            <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">
+              {{ b.ano_inicio }}–{{ b.ano_fim }}{% if b.usar_delimitador %} · <span style="color:var(--t-accent);">c/ delimitador</span>{% endif %}
+            </span>
+            <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">
+              <span style="color:var(--t-ok);">{{ b.total_relevantes }} rel</span>
+              · <span style="color:var(--t-warn);">{{ b.total_duvidosos }} duv</span>
+              · {{ b.total_descartados }} desc
+            </span>
+          </span>
+        </label>
+      {% empty %}
+        <p style="font-size:12px; color:var(--t-ink-3); margin:0;">Nenhuma busca concluida para comparar.</p>
+      {% endfor %}
     </div>
-    <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--t-ink-2);">
-      <input type="checkbox" name="divergentes" value="1" {% if so_divergentes %}checked{% endif %}>
-      so divergentes
-    </label>
-    <button class="t-btn t-btn-primary" style="height:32px;">Comparar</button>
+
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap;">
+      <button class="t-btn t-btn-primary" style="padding:6px 20px;">Comparar</button>
+      <label style="display:flex; align-items:center; gap:6px; font-size:12px; color:var(--t-ink-2); cursor:pointer;">
+        <input type="checkbox" name="divergentes" value="1" {% if so_divergentes %}checked{% endif %}>
+        mostrar so divergentes
+      </label>
+    </div>
   </form>
 
-  {# ---- Legenda das buscas ---- #}
-  <div class="t-card" style="display:flex; gap:16px; flex-wrap:wrap; font-size:11px;">
-    {% for j in jobs %}
-      <div style="display:flex; flex-direction:column; gap:2px;">
-        <span style="font-weight:600;">Busca #{{ j.id }}</span>
-        <span class="t-mono" style="color:var(--t-ink-3);">
-          {{ j.termo }} · {{ j.ano_inicio }}–{{ j.ano_fim }}
-          · {{ j.modelo_efetivo|default:"" }}
-          {% if j.usar_delimitador %}· <span style="color:var(--t-accent);">c/ delimitador</span>{% endif %}
-        </span>
-        <span class="t-mono" style="color:var(--t-ink-3);">
-          rel {{ j.total_relevantes }} · duv {{ j.total_duvidosos }} · desc {{ j.total_descartados }}
-        </span>
+  {# ---- Resumo da comparacao ---- #}
+  {% if jobs %}
+  <div class="kpi-row" style="grid-template-columns:repeat(4, 1fr);">
+    {% include "_partials/_kpi_card.html" with label="Documentos" value=total sub="no conjunto das buscas" %}
+    {% include "_partials/_kpi_card.html" with label="Comparaveis" value=n_comparaveis sub="presentes em 2+ buscas" %}
+    {% include "_partials/_kpi_card.html" with label="Divergentes" value=n_divergentes sub="classificacao diferente" %}
+    <div class="kpi-cell">
+      <div class="kpi-label">Concordancia</div>
+      <div class="kpi-value"
+           {% if pct_concordancia is not None %}
+             style="color:{% if pct_concordancia >= 70 %}var(--t-ok){% elif pct_concordancia >= 50 %}var(--t-warn){% else %}var(--t-err){% endif %};"
+           {% endif %}>
+        {% if pct_concordancia is not None %}{{ pct_concordancia }}%{% else %}—{% endif %}
       </div>
-    {% endfor %}
-  </div>
-
-  <div style="display:flex; gap:16px; font-size:11px; color:var(--t-ink-3);">
-    <span>Documentos comparados: <strong style="color:var(--t-ink);">{{ total }}</strong></span>
-    <span>Divergentes: <strong style="color:var(--t-warn);">{{ n_divergentes }}</strong></span>
+      <div class="kpi-sub">entre comparaveis</div>
+    </div>
   </div>
 
   {# ---- Tabela comparativa ---- #}
-  <div class="t-card" style="padding:0; overflow:auto;">
-    <table class="t-table">
+  <div class="t-card" style="padding:0; overflow:auto; max-height:72vh;">
+    <table class="t-table" style="min-width:760px;">
       <thead>
         <tr>
-          <th class="num">Ano</th>
-          <th>Edicao/Pag</th>
-          {% for j in jobs %}<th>#{{ j.id }}</th>{% endfor %}
-          <th></th>
+          <th class="num" style="position:sticky; top:0; background:var(--t-surface); z-index:2;">Ano</th>
+          <th style="position:sticky; top:0; background:var(--t-surface); z-index:2;">Edicao/Pag</th>
+          {% for j in jobs %}
+            <th style="position:sticky; top:0; background:var(--t-surface); z-index:2;"
+                title="{{ j.termo }} ({{ j.ano_inicio }}–{{ j.ano_fim }})">
+              #{{ j.id }}
+              <span class="t-mono" style="font-size:9px; color:var(--t-ink-3); font-weight:400; display:block;">
+                {{ j.termo|truncatechars:20 }}
+              </span>
+            </th>
+          {% endfor %}
+          <th style="position:sticky; top:0; background:var(--t-surface); z-index:2;"></th>
         </tr>
       </thead>
       <tbody>
         {% for linha in linhas %}
-          <tr {% if linha.divergente %}style="background:color-mix(in oklab, var(--t-warn) 5%, transparent);"{% endif %}>
+          <tr {% if linha.divergente %}style="background:color-mix(in oklab, var(--t-warn) 6%, transparent);
+                                              box-shadow:inset 3px 0 0 var(--t-warn);"{% endif %}>
             <td class="num t-mono">{{ linha.doc.ano }}</td>
             <td class="t-mono" style="font-size:11px; white-space:nowrap;">
               {{ linha.doc.edicao_id }}/{{ linha.doc.pagina }}
             </td>
             {% for c in linha.cells %}
-              <td style="vertical-align:top; max-width:320px;">
+              <td style="vertical-align:top; max-width:300px;">
                 {% if c %}
                   <div style="display:flex; align-items:center; gap:4px; margin-bottom:2px;">
                     {% include "_partials/_status_pill.html" with status=c.classificacao label=c.get_classificacao_display %}
-                    {% if c.com_contexto %}<span class="t-mono" style="font-size:8px; color:var(--t-accent);">CTX</span>{% endif %}
+                    {% if c.com_contexto %}<span class="t-mono" style="font-size:8px; color:var(--t-accent);" title="classificado com contexto de paginas vizinhas">CTX</span>{% endif %}
                   </div>
                   {% if c.tipo_ato %}<div style="font-size:10px; font-weight:600; color:var(--t-ink-2);">{{ c.tipo_ato }}</div>{% endif %}
-                  <div style="font-size:10px; color:var(--t-ink-3); line-height:1.35;">{{ c.justificativa|truncatechars:160 }}</div>
+                  {% if c.justificativa %}
+                    <div style="font-size:10px; color:var(--t-ink-3); line-height:1.35;"
+                         title="{{ c.justificativa }}">{{ c.justificativa|truncatechars:140 }}</div>
+                  {% endif %}
                 {% else %}
-                  <span style="color:var(--t-ink-3); font-size:11px;">—</span>
+                  <span style="color:var(--t-ink-3); font-size:11px;" title="documento nao classificado por esta busca">—</span>
                 {% endif %}
               </td>
             {% endfor %}
-            <td class="num">
+            <td class="num" style="vertical-align:top;">
               <a href="{% url 'documents:detail' linha.doc.id %}" target="_blank"
                  style="color:var(--t-accent); text-decoration:none; font-size:11px; white-space:nowrap;">ler doc →</a>
             </td>
@@ -90,5 +129,14 @@
       </tbody>
     </table>
   </div>
+  {% endif %}
 </div>
+
+<style>
+  .cmp-job-chip:has(input:checked) {
+    border-color: var(--t-accent);
+    background: color-mix(in oklab, var(--t-accent) 7%, var(--t-surface));
+  }
+  .cmp-job-chip:hover { border-color: color-mix(in oklab, var(--t-accent) 50%, var(--t-rule)); }
+</style>
 {% endblock %}

@@ -10,7 +10,7 @@
         {{ doc.nome_edicao|default:doc.edicao_id }} <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">/ pag {{ doc.pagina }}</span>
       </h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        {{ doc.data_pub }} · ano {{ doc.ano }} · edicao {{ doc.edicao_id }}
+        {{ doc.data_pub }} · ano {{ doc.ano }} · id da edicao no IOMAT: {{ doc.edicao_id }}
       </p>
     </div>
     <div style="display:flex; gap:8px; flex-wrap:wrap;">

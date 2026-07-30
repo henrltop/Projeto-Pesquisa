@@ -16,8 +16,8 @@
     </span>
   </div>
 
-  {# -------- Fase atual destacada -------- #}
-  {% if job.fase_atual %}
+  {# Fase atual: so rodando ou concluida (em cancelado/pausado/falhou fica congelada) #}
+  {% if job.fase_atual and job.em_andamento or job.fase_atual and job.status == 'concluido' %}
     <div style="padding:10px 12px; border:1px solid var(--t-rule);
                 background: color-mix(in oklab, var(--t-accent) 8%, var(--t-surface));
                 border-radius:6px;">
@@ -60,7 +60,7 @@
       Pipeline
     </p>
     <div style="display:flex; flex-direction:column; border:1px solid var(--t-rule); border-radius:6px; overflow:hidden;">
-      {% for st in job.stages.all %}
+      {% for st in stages %}
         {% include "searches/_stage_row.html" with st=st %}
       {% empty %}
         <div style="padding:12px; font-size:12px; color:var(--t-ink-3);">
@@ -112,8 +112,8 @@
   {% if job.status == 'concluido' %}
     <div style="display:flex; gap:8px; padding-top:4px;">
       <a class="t-btn t-btn-ghost" href="{% url 'documents:list' %}?q={{ job.termo }}">Ver documentos</a>
-      {% if job.total_duvidosos %}
-        <a class="t-btn t-btn-primary" href="{% url 'reviews:queue' %}">Revisar duvidosos ({{ job.total_duvidosos }})</a>
+      {% if revisao_pendentes %}
+        <a class="t-btn t-btn-primary" href="{% url 'reviews:queue' %}">Revisar duvidosos ({{ revisao_pendentes }})</a>
       {% endif %}
     </div>
   {% endif %}

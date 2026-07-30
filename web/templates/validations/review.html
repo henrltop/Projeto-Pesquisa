@@ -3,20 +3,35 @@
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
 
+  {# ---- Cabecalho com progresso integrado ---- #}
   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
     <div>
       <h1 style="font-size:20px; font-weight:600; margin:0;">Validacao cega</h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        sessao #{{ session.pk }} · documento {{ avaliados|add:1 }}/{{ total }}
+        sessao #{{ session.pk }}
       </p>
     </div>
-    <a class="t-btn t-btn-ghost" href="{% url 'validations:config' %}">← voltar</a>
+    <div style="display:flex; align-items:center; gap:12px;">
+      <div style="min-width:200px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:3px;">
+          <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">
+            documento <strong style="color:var(--t-ink);">{{ avaliados|add:1 }}</strong> de {{ total }}
+          </span>
+          <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">{{ progresso_pct }}%</span>
+        </div>
+        <div class="t-progress" style="height:4px;">
+          <div class="t-progress-bar ai" style="width:{{ progresso_pct }}%;"></div>
+        </div>
+      </div>
+      <a class="t-btn t-btn-ghost" href="{% url 'validations:config' %}">← voltar</a>
+    </div>
   </div>
 
   {# ---- Revelacao do item anterior ---- #}
   {% if item_revelado %}
-    <div class="t-card" style="border-left:3px solid {% if item_revelado.concordancia %}var(--t-ok){% else %}var(--t-err){% endif %};">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin:0 0 8px;">
+    <div class="t-card" style="border-left:3px solid {% if item_revelado.concordancia %}var(--t-ok){% else %}var(--t-err){% endif %};
+                                padding:12px 14px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 8px;">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                   color:var(--t-ink-3); margin:0;">
           Resultado do documento anterior (item #{{ item_revelado.ordem }})
@@ -39,7 +54,7 @@
             <p style="font-size:11px; color:var(--t-ink-2); margin:4px 0 0;">{{ item_revelado.tipo_ato_ia }}</p>
           {% endif %}
           {% if item_revelado.justificativa_ia %}
-            <p style="font-size:10px; color:var(--t-ink-3); margin:4px 0 0;">{{ item_revelado.justificativa_ia }}</p>
+            <p style="font-size:10px; color:var(--t-ink-3); margin:4px 0 0;">{{ item_revelado.justificativa_ia|truncatechars:200 }}</p>
           {% endif %}
         </div>
         <div style="padding:10px; background:var(--t-surface-2); border-radius:4px;">
@@ -57,76 +72,51 @@
     </div>
   {% endif %}
 
-  <div style="display:grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap:16px; align-items:start;">
+  <div style="display:grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap:16px; align-items:start;">
 
     {# ---- Esquerda: texto do documento ---- #}
-    <div style="display:flex; flex-direction:column; gap:12px; min-width:0;">
-
-      <div class="t-card" style="padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <p style="font-size:13px; font-weight:600; margin:0;">
-          Ano {{ doc.ano }}
-          <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">
-            · edicao {{ doc.edicao_id }} · pag {{ doc.pagina }}
-          </span>
-        </p>
-      </div>
-
-      <div class="t-card" style="padding:14px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin:0 0 8px;">
-          <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                    color:var(--t-ink-3); margin:0;">Texto bruto</p>
+    <div class="t-card" style="padding:14px; min-width:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap; margin:0 0 10px;">
+        <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+                                  color:var(--t-ink-3); margin:0;">Texto bruto (OCR/API)</p>
+        <div style="display:flex; gap:6px; align-items:center; flex-wrap:wrap;">
+          <span class="t-pill t-pill-neutral t-mono" style="font-size:9px;">ano {{ doc.ano }}</span>
+          <span class="t-pill t-pill-neutral t-mono" style="font-size:9px;">edicao {{ doc.edicao_id }}</span>
+          <span class="t-pill t-pill-neutral t-mono" style="font-size:9px;">pag {{ doc.pagina }}</span>
           <button id="btn-copiar" class="t-btn t-btn-ghost" style="font-size:10px; padding:2px 8px;"
                   onclick="navigator.clipboard.writeText(document.getElementById('texto-bruto').textContent).then(function(){var b=document.getElementById('btn-copiar');b.textContent='Copiado!';setTimeout(function(){b.textContent='Copiar texto'},1500)})">Copiar texto</button>
         </div>
-        <pre id="texto-bruto" class="t-mono" style="font-size:11px; line-height:1.55; color:var(--t-ink-2);
-                                    max-height:520px; overflow:auto; white-space:pre-wrap;
-                                    margin:0; padding:8px; background:var(--t-surface-2);
-                                    border:1px solid var(--t-rule); border-radius:4px;">{{ doc.texto_bruto }}</pre>
       </div>
+      <pre id="texto-bruto" class="t-mono" style="font-size:11.5px; line-height:1.6; color:var(--t-ink-2);
+                                  max-height:600px; overflow:auto; white-space:pre-wrap;
+                                  margin:0; padding:12px; background:var(--t-surface-2);
+                                  border:1px solid var(--t-rule); border-radius:4px;">{{ doc.texto_bruto }}</pre>
     </div>
 
-    {# ---- Direita: IA (blur) + formulario ---- #}
+    {# ---- Direita: IA oculta + formulario ---- #}
     <div style="display:flex; flex-direction:column; gap:12px;">
 
-      {# Progresso #}
-      <div class="t-card" style="padding:10px 12px;">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin:0 0 6px;">
-          <p class="t-mono" style="font-size:10px; text-transform:uppercase; color:var(--t-ink-3); margin:0;">
-            Progresso
-          </p>
-          <span class="t-mono" style="font-size:11px; font-weight:600;">{{ progresso_pct }}%</span>
-        </div>
-        <div class="t-progress" style="height:4px;">
-          <div class="t-progress-bar ai" style="width:{{ progresso_pct }}%;"></div>
-        </div>
-        <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:4px 0 0;">
-          {{ avaliados }} de {{ total }} avaliados
-        </p>
-      </div>
-
-      {# Classificacao IA — BLUR, sem dados reais #}
-      <div class="t-card" style="position:relative; overflow:hidden;">
+      {# Classificacao IA — oculta ate o voto #}
+      <div class="t-card" style="position:relative; overflow:hidden; padding:12px 14px;">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                   color:var(--t-ink-3); margin:0 0 10px;">
           Classificacao IA {% include "_partials/_ai_tag.html" %}
         </p>
-        <div style="filter:blur(8px); user-select:none; pointer-events:none;">
+        <div style="filter:blur(8px); user-select:none; pointer-events:none;" aria-hidden="true">
           <span class="t-pill queued"><span class="t-pill-dot"></span><span>██████████</span></span>
-          <p style="font-size:13px; font-weight:600; margin:8px 0 0;">████████ ██████</p>
-          <p style="font-size:11px; color:var(--t-ink-2); margin:6px 0 0;">
-            ████████ ██ ████████ ██████ ██ ████ ██████ ████████ ██ ██████████
-          </p>
+          <p style="font-size:12px; font-weight:600; margin:8px 0 0;">████████ ██████</p>
         </div>
         <div style="position:absolute; inset:0; display:flex; align-items:center; justify-content:center;">
           <span class="t-mono" style="font-size:10px; color:var(--t-ink-3); background:var(--t-surface);
                                        padding:4px 10px; border-radius:4px; border:1px solid var(--t-rule);">
-            revelado apos seu voto
+            🔒 revelada apos o seu voto
           </span>
         </div>
       </div>
 
-      {# Formulario de revisao #}
-      <form method="post" class="t-card" id="review-form" style="display:flex; flex-direction:column; gap:12px;">
+      {# Formulario de avaliacao #}
+      <form method="post" class="t-card" id="review-form" novalidate
+            style="display:flex; flex-direction:column; gap:12px; padding:14px;">
         {% csrf_token %}
         <input type="hidden" name="tempo_avaliacao_segundos" id="tempo-hidden" value="0">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
@@ -134,14 +124,21 @@
 
         <div style="display:flex; flex-direction:column; gap:6px;">
           {% for radio in form.decisao_humana %}
-            <label style="display:flex; align-items:center; gap:8px; padding:8px 10px;
+            <label class="val-opt" style="display:flex; align-items:center; gap:10px; padding:10px 12px;
                           border:1px solid var(--t-rule); border-radius:6px; cursor:pointer;
-                          font-size:13px; color:var(--t-ink-2);">
+                          font-size:13px; color:var(--t-ink-2); background:var(--t-surface);">
               {{ radio.tag }}
-              <span>{{ radio.choice_label }}</span>
-              <span class="t-mono" style="margin-left:auto; font-size:9px; color:var(--t-ink-3);">
-                {% if forloop.counter == 1 %}E{% elif forloop.counter == 2 %}R{% elif forloop.counter == 3 %}S{% else %}I{% endif %}
+              <span style="display:flex; flex-direction:column; gap:1px; min-width:0;">
+                <span style="font-weight:600; color:var(--t-ink);">{{ radio.choice_label }}</span>
+                <span style="font-size:10px; color:var(--t-ink-3);">
+                  {% if forloop.counter == 1 %}ato central para o corpus da pesquisa
+                  {% elif forloop.counter == 2 %}pertence ao corpus (relevante)
+                  {% elif forloop.counter == 3 %}pertence ao corpus, com observacoes
+                  {% else %}nao pertence ao corpus{% endif %}
+                </span>
               </span>
+              <kbd class="t-mono" style="margin-left:auto; font-size:10px; color:var(--t-ink-3);
+                          border:1px solid var(--t-rule); border-radius:3px; padding:1px 6px;">{{ forloop.counter }}</kbd>
             </label>
           {% endfor %}
           {% if form.decisao_humana.errors %}
@@ -150,53 +147,60 @@
         </div>
 
         <div>
-          <label class="t-label">Observacao (obrigatoria)</label>
+          <label class="t-label">Observacao (obrigatoria, min. 10 caracteres)</label>
           {{ form.observacao }}
           {% if form.observacao.errors %}
             <p class="t-mono" style="font-size:11px; color:var(--t-err); margin:4px 0 0;">{{ form.observacao.errors.0 }}</p>
           {% endif %}
         </div>
 
-        <button class="t-btn t-btn-primary" style="justify-content:center; padding:8px;">
-          Confirmar voto <span class="t-mono" style="font-size:10px; opacity:0.6; margin-left:4px;">(Space)</span>
+        <button class="t-btn t-btn-primary" style="justify-content:center; padding:10px;">
+          Confirmar voto <span class="t-mono" style="font-size:10px; opacity:0.6; margin-left:4px;">(Enter)</span>
         </button>
-      </form>
 
-      {# Atalhos #}
-      <div class="t-card" style="padding:10px 12px;">
-        <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                  color:var(--t-ink-3); margin:0 0 6px;">Atalhos</p>
-        <div class="t-mono" style="font-size:10px; color:var(--t-ink-2); line-height:1.7;">
-          <kbd style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">E</kbd> super relevante &nbsp;
-          <kbd style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">R</kbd> aprovar &nbsp;
-          <kbd style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">S</kbd> ressalva &nbsp;
-          <kbd style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">I</kbd> rejeitar<br>
-          <kbd style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">Space</kbd> confirmar voto
-        </div>
-      </div>
+        <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:0; line-height:1.7; text-align:center;">
+          atalhos: <kbd style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">1</kbd>–<kbd
+          style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">4</kbd> escolher ·
+          <kbd style="border:1px solid var(--t-rule); padding:1px 5px; border-radius:3px;">Enter</kbd> confirmar
+        </p>
+      </form>
     </div>
   </div>
 </div>
 
+<style>
+  .val-opt:has(input:checked) {
+    border-color: var(--t-accent);
+    background: color-mix(in oklab, var(--t-accent) 8%, var(--t-surface));
+  }
+  .val-opt:hover { border-color: color-mix(in oklab, var(--t-accent) 50%, var(--t-rule)); }
+  .val-opt input[type=radio] { accent-color: var(--t-accent); }
+</style>
+
 <script>
 (function(){
   var startTime = Date.now();
+  var form = document.getElementById("review-form");
 
-  document.getElementById("review-form").addEventListener("submit", function(){
-    var seconds = Math.round((Date.now() - startTime) / 1000);
-    document.getElementById("tempo-hidden").value = seconds;
+  form.addEventListener("submit", function(){
+    document.getElementById("tempo-hidden").value = Math.round((Date.now() - startTime) / 1000);
   });
 
   document.addEventListener("keydown", function(ev){
     var tag = (ev.target.tagName || "").toLowerCase();
-    if (ev.target.isContentEditable || tag === "input" || tag === "textarea" || tag === "select") return;
-    var radios = document.querySelectorAll('#review-form input[type=radio]');
-    var map = { e: 0, r: 1, s: 2, i: 3 };
-    var k = ev.key.toLowerCase();
-    if (k in map && radios[map[k]]) { ev.preventDefault(); radios[map[k]].checked = true; radios[map[k]].dispatchEvent(new Event("change")); }
-    if (ev.key === " ") {
-      var selected = document.querySelector('#review-form input[type=radio]:checked');
-      if (selected) { ev.preventDefault(); document.getElementById("review-form").submit(); }
+    var digitando = ev.target.isContentEditable || tag === "input" || tag === "textarea" || tag === "select";
+    var radios = form.querySelectorAll('input[type=radio]');
+
+    // 1-4 escolhem a opcao (fora de campos de texto)
+    if (!digitando && /^[1-4]$/.test(ev.key)) {
+      var idx = parseInt(ev.key, 10) - 1;
+      if (radios[idx]) { ev.preventDefault(); radios[idx].checked = true; radios[idx].dispatchEvent(new Event("change")); }
+      return;
+    }
+    // Enter confirma (inclusive com foco na observacao; Shift+Enter quebra linha)
+    if (ev.key === "Enter" && !ev.shiftKey && tag !== "select") {
+      var selected = form.querySelector('input[type=radio]:checked');
+      if (selected) { ev.preventDefault(); form.requestSubmit(); }
     }
   });
 })();

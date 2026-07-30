@@ -1,0 +1,42 @@
+{# Renderizada com contexto vazio pelo Django em erros 500 — por isso e
+   autocontida (sem extends/static), para nunca falhar dentro do proprio erro. #}
+<!doctype html>
+<html lang="pt-br">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Erro interno - IOMAT</title>
+<style>
+  :root { color-scheme: light dark; }
+  body {
+    margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center;
+    font-family: Inter, system-ui, -apple-system, "Segoe UI", sans-serif;
+    background:#0e1116; color:#e6e8eb;
+  }
+  @media (prefers-color-scheme: light) {
+    body { background:#f5f6f8; color:#1a1d21; }
+    .card { background:#fff; border-color:#dcdfe4; }
+    .muted { color:#6b7280; }
+  }
+  .card {
+    max-width:440px; text-align:center; padding:40px 32px;
+    background:#161a21; border:1px solid #2a2f3a; border-radius:8px;
+  }
+  .code { font-family:"JetBrains Mono", Consolas, monospace; font-size:40px; font-weight:600; opacity:0.45; margin:0; }
+  h1 { font-size:18px; font-weight:600; margin:12px 0 6px; }
+  .muted { font-size:13px; color:#9aa1ab; margin:0 0 20px; line-height:1.6; }
+  a.btn {
+    display:inline-block; padding:8px 20px; border-radius:6px; font-size:13px;
+    background:#3b82f6; color:#fff; text-decoration:none;
+  }
+</style>
+</head>
+<body>
+  <div class="card">
+    <p class="code">500</p>
+    <h1>Erro interno do servidor</h1>
+    <p class="muted">Algo falhou ao processar a requisicao. O erro foi registrado — tente novamente em instantes.</p>
+    <a class="btn" href="/">Voltar ao inicio</a>
+  </div>
+</body>
+</html>

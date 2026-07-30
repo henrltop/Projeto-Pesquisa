@@ -2,13 +2,41 @@ from celery.result import AsyncResult
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import UserProfile
 from apps.core.dispatcher import dispatch_search_job
+from apps.reviews.queries import fila_pendentes_da_busca_qs
 
 from .forms import SearchJobForm
-from .models import SearchJob
+from .models import PipelineStage, SearchJob
+
+
+def _contexto_progresso(job: SearchJob) -> dict:
+    """Contexto do painel de progresso com a etapa de revisao humana ao vivo.
+
+    A etapa 6 e congelada pela task no fim do pipeline ("15 duvidosos aguardando"),
+    mas as revisoes acontecem depois; aqui ela e sobrescrita (so na exibicao)
+    com a mesma query da fila de revisao, para nunca divergir das outras telas.
+    """
+    stages = list(job.stages.all())
+    revisao_pendentes = None
+    for st in stages:
+        if st.codigo != "revisao" or st.estado == PipelineStage.Estado.SKIPPED:
+            continue
+        revisao_pendentes = fila_pendentes_da_busca_qs(job.pk).count()
+        total = max(job.total_duvidosos, revisao_pendentes)
+        st.itens_total = total
+        st.itens_feitos = total - revisao_pendentes
+        if total == 0:
+            st.mensagem = "nenhum duvidoso nesta busca"
+        elif revisao_pendentes == 0:
+            st.mensagem = "todos os duvidosos ja foram revisados"
+            st.estado = PipelineStage.Estado.DONE
+        else:
+            st.mensagem = f"{revisao_pendentes} duvidoso(s) aguardando revisao"
+    return {"job": job, "stages": stages, "revisao_pendentes": revisao_pendentes}
 
 
 @login_required
@@ -57,15 +85,16 @@ def search_compare(request):
     """
     from apps.documents.models import Classification
 
-    param = request.GET.get("jobs", "").strip()
-    if param:
-        ids = [int(x) for x in param.split(",") if x.strip().isdigit()]
-    else:
-        ids = list(
+    # Aceita tanto checkboxes (?jobs=19&jobs=31) quanto o formato antigo (?jobs=19,31).
+    ids: list[int] = []
+    for chunk in request.GET.getlist("jobs"):
+        ids += [int(x) for x in chunk.split(",") if x.strip().isdigit()]
+    ids = sorted(set(ids))
+    if not ids:
+        ids = sorted(
             SearchJob.objects.filter(status=SearchJob.Status.CONCLUIDO)
             .order_by("-id").values_list("id", flat=True)[:3]
         )
-        ids = sorted(ids)
 
     jobs = list(SearchJob.objects.filter(id__in=ids))
     jobs_por_id = {j.id: j for j in jobs}
@@ -91,10 +120,13 @@ def search_compare(request):
 
     linhas = []
     n_divergentes = 0
+    n_comparaveis = 0  # docs presentes em pelo menos 2 buscas (unicos onde divergir e possivel)
     for doc_id, mapa in por_doc.items():
         classes = [classe_efetiva(mapa.get(i)) for i in ids]
         presentes = [x for x in classes if x]
         divergente = len(set(presentes)) > 1
+        if len(presentes) >= 2:
+            n_comparaveis += 1
         if divergente:
             n_divergentes += 1
         if so_divergentes and not divergente:
@@ -107,13 +139,19 @@ def search_compare(request):
 
     linhas.sort(key=lambda r: (r["doc"].ano, str(r["doc"].edicao_id), r["doc"].pagina))
 
+    pct_concordancia = (
+        round(100 * (n_comparaveis - n_divergentes) / n_comparaveis) if n_comparaveis else None
+    )
+
     return render(request, "searches/compare.html", {
         "jobs": [jobs_por_id[i] for i in ids],
+        "ids_selecionados": ids,
         "linhas": linhas,
         "total": len(por_doc),
         "n_divergentes": n_divergentes,
+        "n_comparaveis": n_comparaveis,
+        "pct_concordancia": pct_concordancia,
         "so_divergentes": so_divergentes,
-        "ids_param": ",".join(str(i) for i in ids),
         "todas_buscas": SearchJob.objects.filter(status=SearchJob.Status.CONCLUIDO).order_by("-id"),
     })
 
@@ -121,13 +159,13 @@ def search_compare(request):
 @login_required
 def search_detail(request, pk: int):
     job = get_object_or_404(SearchJob, pk=pk)
-    return render(request, "searches/detail.html", {"job": job})
+    return render(request, "searches/detail.html", _contexto_progresso(job))
 
 
 @login_required
 def search_progress(request, pk: int):
     job = get_object_or_404(SearchJob, pk=pk)
-    response = render(request, "searches/_progress.html", {"job": job})
+    response = render(request, "searches/_progress.html", _contexto_progresso(job))
     if not job.em_andamento:
         response["HX-Trigger"] = "pipelineConcluido"
     return response
@@ -144,7 +182,11 @@ def search_cancel(request, pk: int):
             except Exception:  # noqa: BLE001
                 pass
         job.status = SearchJob.Status.CANCELADO
-        job.save(update_fields=["status"])
+        job.fase_atual = "Cancelado"
+        job.mensagem_progresso = "Cancelado pelo usuario."
+        # Carimba o fim para o "Decorrido" congelar em vez de crescer para sempre.
+        job.finished_at = timezone.now()
+        job.save(update_fields=["status", "fase_atual", "mensagem_progresso", "finished_at"])
         messages.info(request, "Busca cancelada. O worker para na proxima iteracao.")
     return redirect(job.get_absolute_url())
 
@@ -165,7 +207,9 @@ def search_pause(request, pk: int):
                 pass
         job.status = SearchJob.Status.PAUSADO
         job.fase_atual = "Pausado"
-        job.save(update_fields=["status", "fase_atual"])
+        # Congela o "Decorrido"; o Retomar limpa finished_at e o relogio volta a contar.
+        job.finished_at = timezone.now()
+        job.save(update_fields=["status", "fase_atual", "finished_at"])
         messages.info(request, "Busca pausada. O worker para na proxima iteracao; use Retomar para continuar.")
     return redirect(job.get_absolute_url())
 

@@ -10,7 +10,7 @@ from django.views.decorators.http import require_http_methods
 
 from .forms import BlindReviewForm, SessionConfigForm
 from .models import BlindItem, BlindSession
-from .sampling import criar_sessao
+from .sampling import _pool_por_categoria, criar_sessao
 
 
 @login_required
@@ -48,6 +48,11 @@ def config_view(request):
     for s in concluidas:
         s.concordancia_pct = _concordancia_geral(s)
 
+    # Disponibilidade real por categoria: mostra ao usuario o que o sorteio
+    # tem a disposicao e qual o maior tamanho de amostra equilibrada possivel.
+    pools = {k: len(v) for k, v in _pool_por_categoria().items()}
+    max_equilibrado = 3 * min(pools.values()) if pools else 0
+
     return render(
         request,
         "validations/config.html",
@@ -55,6 +60,8 @@ def config_view(request):
             "form": form,
             "sessao_ativa": sessao_ativa,
             "concluidas": concluidas,
+            "pools": pools,
+            "max_equilibrado": max_equilibrado,
             "active_nav": "validacao",
             "crumbs": [("Validacao", None)],
         },

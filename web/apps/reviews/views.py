@@ -1,6 +1,5 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
-from django.db.models import Exists, OuterRef, Subquery
 from django.shortcuts import get_object_or_404, redirect, render
 from django.views.decorators.http import require_http_methods
 
@@ -9,27 +8,12 @@ from apps.documents.views import _paginas_do_ato
 
 from .forms import ReviewForm, panel_context
 from .models import Review
-
-
-def _fila_qs():
-    ultima_classe = (
-        Classification.objects
-        .filter(document=OuterRef("pk"))
-        .order_by("-created_at")
-        .values("classificacao")[:1]
-    )
-    tem_review = Review.objects.filter(document=OuterRef("pk"))
-    return (
-        Document.objects
-        .annotate(ultima_classe=Subquery(ultima_classe), tem_review=Exists(tem_review))
-        .filter(ultima_classe=Classification.Classificacao.DUVIDOSO, tem_review=False)
-        .order_by("ano", "pagina")
-    )
+from .queries import fila_pendentes_qs
 
 
 @login_required
 def review_queue(request):
-    qs = _fila_qs().prefetch_related("classificacoes")
+    qs = fila_pendentes_qs().prefetch_related("classificacoes")
     total = qs.count()
     return render(request, "reviews/queue.html", {"fila": qs[:50], "total": total})
 
@@ -59,7 +43,7 @@ def review_document(request, document_id: int):
             # Duvidoso segue o fluxo de fila (avanca para o proximo pendente).
             # "Validar" de um nao-duvidoso volta para o proprio documento.
             if eh_duvidoso:
-                proximo = _fila_qs().exclude(pk=doc.pk).first()
+                proximo = fila_pendentes_qs().exclude(pk=doc.pk).first()
                 if proximo:
                     return redirect("reviews:review", document_id=proximo.pk)
                 messages.info(request, "Fila de revisao zerada. Bom trabalho!")

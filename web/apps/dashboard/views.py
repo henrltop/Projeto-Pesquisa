@@ -4,6 +4,7 @@ from django.shortcuts import render
 
 from apps.documents.models import Classification, Document
 from apps.reviews.models import Review
+from apps.reviews.queries import fila_pendentes_qs
 from apps.searches.models import SearchJob
 
 
@@ -16,11 +17,8 @@ def home(request):
     total_relevantes = Classification.objects.filter(
         classificacao=Classification.Classificacao.RELEVANTE,
     ).values("document").distinct().count()
-    total_duvidosos_pendentes = (
-        Classification.objects.filter(classificacao=Classification.Classificacao.DUVIDOSO)
-        .exclude(document__reviews__isnull=False)
-        .values("document").distinct().count()
-    )
+    # Mesma query da fila de revisao, para o KPI nunca divergir dela.
+    total_duvidosos_pendentes = fila_pendentes_qs().count()
     total_revisados = Review.objects.count()
 
     por_tipo = (

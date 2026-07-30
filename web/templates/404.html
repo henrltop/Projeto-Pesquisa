@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Pagina nao encontrada - IOMAT{% endblock %}
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:center; min-height:60vh;">
+  <div class="t-card" style="max-width:440px; text-align:center; padding:40px 32px;">
+    <p class="t-mono" style="font-size:40px; font-weight:600; color:var(--t-ink-3); margin:0;">404</p>
+    <h1 style="font-size:18px; font-weight:600; margin:12px 0 6px;">Pagina nao encontrada</h1>
+    <p style="font-size:13px; color:var(--t-ink-2); margin:0 0 20px; line-height:1.6;">
+      O endereco pode estar errado ou o recurso foi removido.
+    </p>
+    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      {% if user.is_authenticated %}
+        <a class="t-btn t-btn-primary" href="{% url 'dashboard:home' %}">Ir para o painel</a>
+        <a class="t-btn t-btn-ghost" href="{% url 'documents:list' %}">Documentos</a>
+      {% else %}
+        <a class="t-btn t-btn-primary" href="/">Pagina inicial</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
