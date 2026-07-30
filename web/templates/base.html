@@ -44,8 +44,10 @@
 </head>
 <body>
 
-<div class="app-shell">
-  {% include "_partials/_sidebar.html" with active=active_nav %}
+<div class="app-shell{% block shell_extra_class %}{% endblock %}">
+  {% block sidebar %}
+    {% include "_partials/_sidebar.html" with active=active_nav %}
+  {% endblock %}
 
   {% block topbar %}
     {% include "_partials/_topbar.html" with crumbs=crumbs %}

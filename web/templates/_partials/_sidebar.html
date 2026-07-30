@@ -1,12 +1,14 @@
 {# Sidebar tech. Uso: {% include "_partials/_sidebar.html" with active="painel" %} #}
 {% load static %}
 <aside class="app-sidebar tech-sidebar">
-  <div class="tech-sidebar-header">
-    <div class="tech-logo">{% if user.is_authenticated %}{{ user.username|first|upper }}{% else %}V{% endif %}</div>
-    <div>
-      <div class="tech-product-name">{% if user.is_authenticated %}{{ user.username }}{% else %}Visitante{% endif %}</div>
+  {% if user.is_authenticated %}
+    <div class="tech-sidebar-header">
+      <div class="tech-logo">{{ user.username|first|upper }}</div>
+      <div>
+        <div class="tech-product-name">{{ user.username }}</div>
+      </div>
     </div>
-  </div>
+  {% endif %}
 
   {% if user.is_authenticated %}
     <div>
