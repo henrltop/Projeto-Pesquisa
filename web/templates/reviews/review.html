@@ -27,7 +27,7 @@
         </p>
         <div style="display:flex; gap:6px;">
           {% if doc.link_oficial %}<a class="t-btn t-btn-ghost" target="_blank" href="{{ doc.link_oficial }}">IOMAT</a>{% endif %}
-          {% if doc.caminho_pdf %}<a class="t-btn t-btn-ghost" target="_blank" href="/media/{{ doc.caminho_pdf }}">PDF em nova aba</a>{% endif %}
+          {% if doc.caminho_pdf %}<a class="t-btn t-btn-ghost" target="_blank" href="{% url 'documents:pagina_pdf' doc.id doc.pagina %}">PDF em nova aba</a>{% endif %}
         </div>
       </div>
 

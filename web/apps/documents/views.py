@@ -1,8 +1,9 @@
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Case, CharField, F, OuterRef, Q, Subquery, Value, When
-from django.http import Http404, JsonResponse
+from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, render
+from django.urls import reverse
 
 from apps.reviews.forms import panel_context
 from apps.reviews.models import Review
@@ -183,45 +184,61 @@ def document_detail(request, pk: int):
     return render(request, "documents/detail.html", ctx)
 
 
-@login_required
-def document_contexto_pdf(request, pk: int, pagina: int):
-    """Baixa sob demanda o PDF de uma pagina de contexto (vizinha) e o serve.
-
-    Salva em media/pdfs com o mesmo padrao de nome para reuso; se ja existir,
-    apenas redireciona. Retorna JSON com a URL do PDF (consumido via fetch no front).
-    """
+def _garantir_pdf_pagina(doc: "Document", pagina: int):
+    """Garante o PDF de uma pagina no disco (baixa sob demanda). Retorna o Path ou None."""
+    import os
     from pathlib import Path
 
     from django.conf import settings
 
     from apps.core.iomat_client import baixar_pdf
 
-    doc = get_object_or_404(Document, pk=pk)
     if pagina < 1:
-        raise Http404("pagina invalida")
-
+        return None
     nome = f"DOE_MT_{doc.ano}_Edicao_{doc.edicao_id}_Pagina_{pagina}.pdf"
     pdf_dir = Path(settings.MEDIA_ROOT) / "pdfs"
     pdf_dir.mkdir(parents=True, exist_ok=True)
     destino = pdf_dir / nome
-    rel = f"pdfs/{nome}"
-
     if not destino.exists():
         try:
             baixar_pdf(doc.tipo_edicao, doc.edicao_id, pagina, str(destino))
         except Exception:  # noqa: BLE001
-            return JsonResponse({"ok": False, "erro": "falha ao baixar"}, status=502)
-
+            return None
     if not destino.exists():
-        return JsonResponse({"ok": False, "erro": "pagina nao encontrada"}, status=404)
-
-    # Retencao para auditoria: renova o mtime a cada visualizacao, reiniciando a
-    # janela de "pelo menos 2 dias". A limpeza (limpar_pdfs_antigos) so remove
-    # PDFs nao-corpus que ficaram 2+ dias sem serem abertos.
-    import os
+        return None
+    # Retencao para auditoria: renova o mtime a cada visualizacao (limpar_pdfs_antigos
+    # so remove PDFs nao-corpus que ficaram 2+ dias sem serem abertos).
     try:
         os.utime(destino, None)
     except OSError:
         pass
+    return destino
 
-    return JsonResponse({"ok": True, "url": f"/media/{rel}", "pagina": pagina})
+
+@login_required
+def document_contexto_pdf(request, pk: int, pagina: int):
+    """Garante o PDF de uma pagina e devolve JSON com a URL (servida pelo Django).
+
+    A URL aponta para uma rota do Django (sob '/'), NAO para /media/: o proxy
+    institucional (IFMT) nao encaminha /media/ e devolve 404. Assim o PDF passa
+    pelo mesmo caminho que ja funciona para o resto do app.
+    """
+    doc = get_object_or_404(Document, pk=pk)
+    destino = _garantir_pdf_pagina(doc, pagina)
+    if destino is None:
+        return JsonResponse({"ok": False, "erro": "pagina nao encontrada"}, status=404)
+    url = reverse("documents:pagina_pdf", args=[doc.pk, pagina])
+    return JsonResponse({"ok": True, "url": url, "pagina": pagina})
+
+
+@login_required
+def document_pagina_pdf(request, pk: int, pagina: int):
+    """Serve o PDF de uma pagina como stream pelo Django (exige login).
+
+    Contorna o proxy institucional que nao encaminha /media/.
+    """
+    doc = get_object_or_404(Document, pk=pk)
+    destino = _garantir_pdf_pagina(doc, pagina)
+    if destino is None:
+        raise Http404("pagina nao encontrada")
+    return FileResponse(open(destino, "rb"), content_type="application/pdf")
