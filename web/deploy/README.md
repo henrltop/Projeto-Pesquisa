@@ -13,6 +13,7 @@ busca full-text não funciona em SQLite).
 | `celery-iomat.service` | unit systemd do worker Celery (classificação) |
 | `nginx.conf` | server block do Nginx (proxy reverso) |
 | `deploy.sh` | script de atualização (`git pull` + migrate + restart) |
+| `ver_gastos.sh` | mostra o gasto estimado (USD) x buscas realizadas |
 
 ---
 
@@ -131,10 +132,11 @@ sudo ufw allow OpenSSH
 
 ## Comandos rápidos: `reiniciar_sistema` e `atualizar_sistema`
 
-Dois comandos globais para operar o site sem decorar caminhos:
+Três comandos globais para operar o site sem decorar caminhos:
 
 - **`reiniciar_sistema`** — reinicia o site (Gunicorn + Celery).
 - **`atualizar_sistema`** — `git pull` + dependências + migrações + estáticos + restart.
+- **`ver_gastos`** — mostra o gasto estimado (USD) x buscas realizadas até o momento.
 
 ### Instalação (uma vez só)
 
@@ -144,9 +146,11 @@ scripts do repositório (assim `atualizar_sistema` também mantém a si mesmo at
 ```bash
 cd /srv/iomat && sudo -u iomat git pull --ff-only          # traz os scripts
 sudo chmod +x /srv/iomat/web/deploy/reiniciar_sistema.sh \
-              /srv/iomat/web/deploy/atualizar_sistema.sh
+              /srv/iomat/web/deploy/atualizar_sistema.sh \
+              /srv/iomat/web/deploy/ver_gastos.sh
 sudo ln -sf /srv/iomat/web/deploy/reiniciar_sistema.sh /usr/local/bin/reiniciar_sistema
 sudo ln -sf /srv/iomat/web/deploy/atualizar_sistema.sh /usr/local/bin/atualizar_sistema
+sudo ln -sf /srv/iomat/web/deploy/ver_gastos.sh /usr/local/bin/ver_gastos
 ```
 
 ### Uso (do dia a dia)
@@ -154,6 +158,7 @@ sudo ln -sf /srv/iomat/web/deploy/atualizar_sistema.sh /usr/local/bin/atualizar_
 ```bash
 reiniciar_sistema     # reinicia o site
 atualizar_sistema     # puxa do git e sobe a nova versão
+ver_gastos            # gasto estimado (USD) x buscas realizadas
 ```
 
 > Os dois usam `sudo` internamente (reiniciar serviços / rodar como usuário
