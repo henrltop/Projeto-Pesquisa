@@ -6,4 +6,4 @@ set -euo pipefail
 RAIZ="/srv/iomat"
 APP="$RAIZ/web"
 
-sudo -u iomat bash -c "cd '$APP' && . .venv/bin/activate && python manage.py analise_gastos"
+sudo -u iomat bash -c "cd '$APP' && . .venv/bin/activate && export DJANGO_SETTINGS_MODULE=config.settings.prod && python manage.py analise_gastos"
