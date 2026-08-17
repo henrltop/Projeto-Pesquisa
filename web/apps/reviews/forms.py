@@ -1,5 +1,6 @@
 from django import forms
 
+from apps.documents.forms import metadata_panel_context
 from apps.documents.models import Classification
 
 from .models import Review
@@ -49,7 +50,7 @@ class ReviewForm(forms.ModelForm):
         return cleaned
 
 
-def panel_context(doc, *, form=None):
+def panel_context(doc, *, form=None, request=None):
     """Contexto do painel de validacao inline (usado no detalhe e na resposta HTMX)."""
     classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
     classificacao_atual = classificacoes[0] if classificacoes else None
@@ -62,7 +63,7 @@ def panel_context(doc, *, form=None):
         selected = form.data.get("decisao") or ""
     else:
         selected = (existente.decisao if existente else concordante) or ""
-    return {
+    ctx = {
         "doc": doc,
         "existente": existente,
         "form": form,
@@ -71,3 +72,6 @@ def panel_context(doc, *, form=None):
         "decisao_concordante": concordante,
         "selected_decisao": selected,
     }
+    if existente and existente.eh_relevante:
+        ctx.update(metadata_panel_context(doc, request=request))
+    return ctx

@@ -9,6 +9,10 @@ class Review(models.Model):
         RESSALVA = "ressalva", "Aprovado com ressalva"
         REJEITADO = "rejeitado", "Rejeitado"
 
+    # Decisoes que liberam a exportacao de metadados p/ planilha externa (botao "Copiar
+    # Informacoes"). Nao mexe no enum em si — so agrupa os 3 valores "positivos".
+    RELEVANTES = ("super_relevante", "aprovado", "ressalva")
+
     document = models.ForeignKey(
         "documents.Document", on_delete=models.CASCADE, related_name="reviews",
     )
@@ -30,3 +34,8 @@ class Review(models.Model):
 
     def __str__(self) -> str:
         return f"{self.document} -> {self.get_decisao_display()} (por {self.revisor})"
+
+    @property
+    def eh_relevante(self) -> bool:
+        """Documento marcado Super relevante, Aprovado ou Aprovado com ressalva."""
+        return self.decisao in self.RELEVANTES
