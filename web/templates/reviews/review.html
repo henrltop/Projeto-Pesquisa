@@ -118,6 +118,12 @@
         </button>
       </form>
 
+      {% if existente.eh_relevante %}
+        <div class="t-card" style="padding:14px;">
+          {% include "_partials/_metadata_panel.html" %}
+        </div>
+      {% endif %}
+
       <div class="t-card" style="padding:10px 12px;">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                   color:var(--t-ink-3); margin:0 0 6px;">Atalhos</p>

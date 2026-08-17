@@ -190,6 +190,9 @@ body {
 /* Confirmar/salvar = verde (par semantico do t-btn-danger vermelho) */
 .t-btn-ok { background: var(--t-ok); color: #fff; border-color: var(--t-ok); }
 .t-btn-ok:hover { background: color-mix(in oklab, var(--t-ok) 85%, black); border-color: color-mix(in oklab, var(--t-ok) 85%, black); }
+/* Acao da IA = roxo (mesma cor da tag "AI" em t-tag-ai) */
+.t-btn-ai { background: var(--t-ai); color: #fff; border-color: var(--t-ai); }
+.t-btn-ai:hover { background: color-mix(in oklab, var(--t-ai) 85%, black); border-color: color-mix(in oklab, var(--t-ai) 85%, black); }
 
 /* ---------- Card ---------- */
 .t-card {
