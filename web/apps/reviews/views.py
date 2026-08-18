@@ -1,6 +1,7 @@
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.documents.forms import metadata_panel_context
@@ -13,6 +14,7 @@ from .queries import fila_pendentes_qs
 
 
 @login_required
+@never_cache
 def review_queue(request):
     qs = fila_pendentes_qs().prefetch_related("classificacoes")
     total = qs.count()
@@ -20,6 +22,7 @@ def review_queue(request):
 
 
 @login_required
+@never_cache
 @require_http_methods(["GET", "POST"])
 def review_document(request, document_id: int):
     doc = get_object_or_404(Document, pk=document_id)

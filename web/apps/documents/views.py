@@ -7,6 +7,7 @@ from django.db.models import Case, CharField, F, OuterRef, Q, Subquery, Value, W
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.core.openai_client import OpenAIMetadataExtractor
@@ -21,6 +22,7 @@ logger = logging.getLogger(__name__)
 
 
 @login_required
+@never_cache
 def document_list(request):
     ultima_classe = (
         Classification.objects
@@ -165,6 +167,7 @@ def _texto_completo(doc, classificacoes) -> str:
 
 
 @login_required
+@never_cache
 def document_detail(request, pk: int):
     doc = get_object_or_404(Document, pk=pk)
     classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
