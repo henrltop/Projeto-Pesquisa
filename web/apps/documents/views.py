@@ -1,18 +1,28 @@
+import logging
+
+from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.db.models import Case, CharField, F, OuterRef, Q, Subquery, Value, When
 from django.http import FileResponse, Http404, JsonResponse
-from django.shortcuts import get_object_or_404, render
+from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.views.decorators.cache import never_cache
+from django.views.decorators.http import require_http_methods
 
+from apps.core.openai_client import OpenAIMetadataExtractor
 from apps.reviews.forms import panel_context
 from apps.reviews.models import Review
 from apps.searches.models import SearchJob
 
-from .models import Classification, Document
+from .forms import DocumentMetadataForm, metadata_panel_context
+from .models import Classification, Document, DocumentMetadata
+
+logger = logging.getLogger(__name__)
 
 
 @login_required
+@never_cache
 def document_list(request):
     ultima_classe = (
         Classification.objects
@@ -157,6 +167,7 @@ def _texto_completo(doc, classificacoes) -> str:
 
 
 @login_required
+@never_cache
 def document_detail(request, pk: int):
     doc = get_object_or_404(Document, pk=pk)
     classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
@@ -180,7 +191,7 @@ def document_detail(request, pk: int):
         ),
     }
     # painel de validacao inline (doc, form, decisoes, decisao_concordante, ...)
-    ctx.update(panel_context(doc))
+    ctx.update(panel_context(doc, request=request))
     return render(request, "documents/detail.html", ctx)
 
 
@@ -242,3 +253,88 @@ def document_pagina_pdf(request, pk: int, pagina: int):
     if destino is None:
         raise Http404("pagina nao encontrada")
     return FileResponse(open(destino, "rb"), content_type="application/pdf")
+
+
+def _doc_eh_relevante(doc: Document) -> bool:
+    review = doc.review_final
+    return bool(review and review.eh_relevante)
+
+
+@login_required
+@require_http_methods(["POST"])
+def gerar_metadados(request, pk: int):
+    """Chama a IA para preencher DocumentMetadata a partir do texto do ato (sob demanda)."""
+    doc = get_object_or_404(Document, pk=pk)
+    if not _doc_eh_relevante(doc):
+        messages.error(request, "Só é possível gerar metadados para documentos relevantes.")
+    else:
+        profile = request.user.profile
+        api_key = profile.get_openai_key()
+        modelo = profile.modelo_efetivo
+        if not api_key or not modelo:
+            messages.error(request, "Configure sua chave e modelo de IA no perfil antes de gerar metadados.")
+        else:
+            try:
+                extractor = OpenAIMetadataExtractor(
+                    api_key=api_key, model=modelo, base_url=profile.base_url_efetivo,
+                )
+                extraido = extractor.extrair(doc.texto_bruto or "")
+                DocumentMetadata.objects.update_or_create(
+                    document=doc,
+                    defaults={
+                        "tipo_ato": extraido.tipo_ato,
+                        "numero_identificacao": extraido.numero_identificacao,
+                        "local_emissao": extraido.local_emissao,
+                        "data_emissao": extraido.data_emissao,
+                        "esfera_legislativa": extraido.esfera_legislativa,
+                        "esfera_abrangencia": extraido.esfera_abrangencia,
+                        "ente_emissor": extraido.ente_emissor,
+                        "ente_emissor_assinante": extraido.ente_emissor_assinante,
+                        "ementa": extraido.ementa,
+                        "resumo_verbete": extraido.resumo_verbete,
+                        "elementos_tematicos": extraido.elementos_tematicos,
+                        "gerado_por_ia": True,
+                        "modelo_ia": modelo,
+                        "resposta_crua": extraido.resposta_crua,
+                        "editado_manualmente": False,
+                        "tokens_input": extraido.tokens_input,
+                        "tokens_output": extraido.tokens_output,
+                    },
+                )
+            except Exception:  # noqa: BLE001
+                logger.exception("Falha ao gerar metadados do doc %s", doc.pk)
+                messages.error(request, "Falha ao gerar metadados com IA. Tente novamente.")
+
+    if request.htmx:
+        return render(request, "_partials/_metadata_panel.html", metadata_panel_context(doc, request=request))
+    return redirect(doc.get_absolute_url())
+
+
+@login_required
+@require_http_methods(["POST"])
+def salvar_metadados(request, pk: int):
+    doc = get_object_or_404(Document, pk=pk)
+    if not _doc_eh_relevante(doc):
+        messages.error(request, "Só é possível editar metadados de documentos relevantes.")
+        if request.htmx:
+            return render(request, "_partials/_metadata_panel.html", metadata_panel_context(doc, request=request))
+        return redirect(doc.get_absolute_url())
+
+    instance = getattr(doc, "metadata", None)
+    form = DocumentMetadataForm(request.POST, instance=instance)
+    if form.is_valid():
+        metadata = form.save(commit=False)
+        metadata.document = doc
+        metadata.editado_manualmente = True
+        metadata.save()
+        if request.htmx:
+            return render(request, "_partials/_metadata_panel.html", metadata_panel_context(doc, request=request))
+        messages.success(request, "Metadados salvos.")
+        return redirect(doc.get_absolute_url())
+
+    if request.htmx:
+        return render(
+            request, "_partials/_metadata_panel.html",
+            metadata_panel_context(doc, form=form, request=request),
+        )
+    return redirect(doc.get_absolute_url())

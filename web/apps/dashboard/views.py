@@ -1,6 +1,7 @@
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count
 from django.shortcuts import render
+from django.views.decorators.cache import never_cache
 
 from apps.documents.models import Classification, Document
 from apps.reviews.models import Review
@@ -9,6 +10,7 @@ from apps.searches.models import SearchJob
 
 
 @login_required
+@never_cache
 def home(request):
     buscas_recentes = (
         SearchJob.objects.select_related("criado_por").order_by("-created_at")[:8]

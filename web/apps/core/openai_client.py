@@ -155,24 +155,30 @@ def extrair_json(texto: str) -> dict:
     raise ClassificacaoParseError(f"nao consegui extrair JSON. Trecho: {s[:200]!r}")
 
 
+# ---------- Cliente OpenAI compartilhado ----------
+
+def _construir_cliente_openai(api_key: str, base_url: str | None, verify_ssl: bool | None) -> OpenAI:
+    kwargs = {"api_key": api_key}
+    if base_url:
+        kwargs["base_url"] = base_url
+        # OpenWebUI / servidores institucionais (ex.: IFMT) costumam ter certificado
+        # SSL invalido. O SDK da OpenAI usa httpx, que verifica SSL por padrao, e a
+        # conexao falha com APIConnectionError. Quando ha base_url custom, desligamos
+        # a verificacao (mesma postura do delimitador, que usa requests verify=False).
+        if verify_ssl is None:
+            verify_ssl = False
+        # Timeout generoso: modelos de raciocinio (ex.: gpt-oss:20b) ficam lentos
+        # quando o servidor esta sob carga (varios benchmarks ao mesmo tempo).
+        kwargs["http_client"] = httpx.Client(verify=verify_ssl, timeout=httpx.Timeout(300.0))
+    return OpenAI(**kwargs)
+
+
 # ---------- Classificador ----------
 
 class OpenAIClassifier:
     def __init__(self, api_key: str, model: str = "gpt-4o-mini", base_url: str | None = None,
                  verify_ssl: bool | None = None):
-        kwargs = {"api_key": api_key}
-        if base_url:
-            kwargs["base_url"] = base_url
-            # OpenWebUI / servidores institucionais (ex.: IFMT) costumam ter certificado
-            # SSL invalido. O SDK da OpenAI usa httpx, que verifica SSL por padrao, e a
-            # conexao falha com APIConnectionError. Quando ha base_url custom, desligamos
-            # a verificacao (mesma postura do delimitador, que usa requests verify=False).
-            if verify_ssl is None:
-                verify_ssl = False
-            # Timeout generoso: modelos de raciocinio (ex.: gpt-oss:20b) ficam lentos
-            # quando o servidor esta sob carga (varios benchmarks ao mesmo tempo).
-            kwargs["http_client"] = httpx.Client(verify=verify_ssl, timeout=httpx.Timeout(300.0))
-        self.client = OpenAI(**kwargs)
+        self.client = _construir_cliente_openai(api_key, base_url, verify_ssl)
         self.model = model
         self.is_openwebui = bool(base_url)
         self._usar_temperatura = True
@@ -296,3 +302,152 @@ class OpenAIClassifier:
                     continue
                 raise
         raise RuntimeError(f"Falha ao classificar após {retries} tentativas: {ultimo_erro}")
+
+
+# ---------- Extracao de metadados bibliograficos ----------
+
+PROMPT_SISTEMA_METADADOS = """Voce e um pesquisador academico extraindo metadados bibliograficos
+de um ato publicado no Diario Oficial de Mato Grosso, para catalogacao numa planilha de pesquisa.
+
+O ato ja foi identificado como relevante para o tema "EDUCACAO PROFISSIONAL E TECNOLOGICA /
+ENSINO TECNICO". Sua tarefa e SOMENTE extrair os dados abaixo do texto fornecido, sem julgar
+relevancia. Baseie-se apenas no que esta escrito; NUNCA invente informacao que nao aparece no
+texto — nesse caso, devolva string vazia "" para o campo.
+
+Campos a extrair:
+- "tipo_ato": nomenclatura/tipo do ato (ex.: "Lei", "Decreto", "Portaria", "Resolucao",
+  "Lei Complementar", "Instrucao Normativa").
+- "numero_identificacao": numero oficial do ato como aparece no texto (ex.: "Lei nº 1.234,
+  de 5 de março de 2020", "Portaria nº 45/2022").
+- "local_emissao": local de emissao do ato (geralmente a cidade-sede do ente emissor, ex.:
+  "Cuiabá-MT"). Vazio se nao explicito.
+- "data_emissao": data de assinatura/emissao do ato (pode ser diferente da data de publicacao
+  no Diario). Vazio se nao explicito.
+- "esfera_legislativa": exatamente um destes valores: "federal", "estadual", "municipal" ou
+  "outro" — a esfera de governo a que pertence o ente que emitiu o ato.
+- "esfera_abrangencia": a quem ou a que o ato se destina/abrange (ex.: "rede estadual de ensino
+  tecnico", "Instituto Federal de Mato Grosso", "servidores da Secretaria de Educacao").
+- "ente_emissor": orgao ou instituicao que emite o ato (ex.: "Governo do Estado de Mato
+  Grosso", "Secretaria de Estado de Educacao", "Conselho Estadual de Educacao").
+- "ente_emissor_assinante": nome e cargo de quem assina o ato (ex.: "Fulano de Tal,
+  Governador do Estado de Mato Grosso"). Vazio se nao identificado.
+- "ementa": a ementa/sumula/epigrafe do ato — o texto curto que resume do que se trata,
+  geralmente logo apos o titulo/numero do ato.
+- "resumo_verbete": um resumo descritivo objetivo (2-4 frases) do conteudo do ato, escrito
+  para fins de catalogacao de pesquisa academica. Este e um RASCUNHO que o pesquisador vai
+  revisar e ajustar depois.
+- "elementos_tematicos": elementos estruturais relevantes do conteudo (titulos, capitulos,
+  artigos, secoes) relacionados ao tema da pesquisa, em texto corrido curto.
+
+REGRAS DE SAIDA (obrigatorias):
+1. Responda APENAS com um objeto JSON valido. Nada antes, nada depois.
+2. NAO use blocos de codigo markdown (sem crases, sem ```json).
+3. NAO escreva frases explicativas fora do JSON.
+4. Todos os 11 campos acima devem estar presentes no JSON, mesmo que vazios ("")."""
+
+
+_CAMPOS_METADADOS = (
+    "tipo_ato", "numero_identificacao", "local_emissao", "data_emissao",
+    "esfera_legislativa", "esfera_abrangencia", "ente_emissor", "ente_emissor_assinante",
+    "ementa", "resumo_verbete", "elementos_tematicos",
+)
+_ESFERAS_VALIDAS = {"federal", "estadual", "municipal", "outro"}
+
+
+@dataclass
+class MetadadosExtraidos:
+    tipo_ato: str
+    numero_identificacao: str
+    local_emissao: str
+    data_emissao: str
+    esfera_legislativa: str
+    esfera_abrangencia: str
+    ente_emissor: str
+    ente_emissor_assinante: str
+    ementa: str
+    resumo_verbete: str
+    elementos_tematicos: str
+    resposta_crua: str
+    tokens_input: int | None = None
+    tokens_output: int | None = None
+
+
+class OpenAIMetadataExtractor:
+    def __init__(self, api_key: str, model: str = "gpt-4o-mini", base_url: str | None = None,
+                 verify_ssl: bool | None = None):
+        self.client = _construir_cliente_openai(api_key, base_url, verify_ssl)
+        self.model = model
+        self.is_openwebui = bool(base_url)
+
+    def extrair(self, texto: str, retries: int = 2) -> MetadadosExtraidos:
+        prompt_usuario = f"Texto do ato:\n{texto}"
+        forcar_json = not self.is_openwebui
+        ultimo_erro: Exception | None = None
+
+        for tentativa in range(retries):
+            try:
+                kwargs = dict(
+                    model=self.model,
+                    messages=[
+                        {"role": "system", "content": PROMPT_SISTEMA_METADADOS},
+                        {"role": "user", "content": prompt_usuario},
+                    ],
+                    temperature=0.0,
+                )
+                if forcar_json:
+                    kwargs["response_format"] = {"type": "json_object"}
+                try:
+                    response = self.client.chat.completions.create(**kwargs)
+                except Exception as exc:  # noqa: BLE001
+                    msg = str(exc).lower()
+                    if "temperature" in msg:
+                        kwargs.pop("temperature", None)
+                        response = self.client.chat.completions.create(**kwargs)
+                    elif forcar_json and ("response_format" in msg or "unsupported" in msg):
+                        kwargs.pop("response_format", None)
+                        forcar_json = False
+                        response = self.client.chat.completions.create(**kwargs)
+                    else:
+                        raise
+
+                resposta_crua = response.choices[0].message.content or ""
+                try:
+                    parsed = extrair_json(resposta_crua)
+                except ClassificacaoParseError as exc:
+                    logger.warning(
+                        "Extracao de metadados: resposta nao e JSON (tentativa %d/%d). Erro: %s",
+                        tentativa + 1, retries, exc,
+                    )
+                    if tentativa < retries - 1:
+                        prompt_usuario = (
+                            f"{prompt_usuario}\n\n"
+                            "IMPORTANTE: responda APENAS o JSON, sem crases, sem explicacao."
+                        )
+                        continue
+                    raise
+
+                esfera = (parsed.get("esfera_legislativa") or "").lower().strip()
+                if esfera not in _ESFERAS_VALIDAS:
+                    esfera = ""
+
+                usage = getattr(response, "usage", None)
+                campos = {
+                    campo: (parsed.get(campo) or "").strip()
+                    for campo in _CAMPOS_METADADOS if campo != "esfera_legislativa"
+                }
+                campos["esfera_legislativa"] = esfera
+                return MetadadosExtraidos(
+                    **campos,
+                    resposta_crua=resposta_crua,
+                    tokens_input=getattr(usage, "prompt_tokens", None) if usage else None,
+                    tokens_output=getattr(usage, "completion_tokens", None) if usage else None,
+                )
+            except ClassificacaoParseError:
+                raise
+            except Exception as exc:  # noqa: BLE001
+                ultimo_erro = exc
+                if "Rate limit" in str(exc) or "429" in str(exc):
+                    time.sleep(3)
+                    continue
+                raise
+        raise RuntimeError(f"Falha ao extrair metadados após {retries} tentativas: {ultimo_erro}")

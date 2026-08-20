@@ -3,6 +3,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
+from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
 from apps.accounts.models import UserProfile
@@ -40,6 +41,7 @@ def _contexto_progresso(job: SearchJob) -> dict:
 
 
 @login_required
+@never_cache
 def search_list(request):
     jobs = SearchJob.objects.select_related("criado_por").all()
     return render(request, "searches/list.html", {"jobs": jobs})
@@ -77,6 +79,7 @@ def search_new(request):
 
 
 @login_required
+@never_cache
 def search_compare(request):
     """Compara, documento a documento, as classificacoes geradas por varias buscas.
 
@@ -157,6 +160,7 @@ def search_compare(request):
 
 
 @login_required
+@never_cache
 def search_detail(request, pk: int):
     job = get_object_or_404(SearchJob, pk=pk)
     return render(request, "searches/detail.html", _contexto_progresso(job))

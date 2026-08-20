@@ -1,3 +1,6 @@
+from decimal import Decimal
+
+from django.conf import settings
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.urls import reverse
@@ -112,3 +115,65 @@ class Classification(models.Model):
 
     def __str__(self) -> str:
         return f"{self.document} -> {self.get_classificacao_display()}"
+
+
+class DocumentMetadata(models.Model):
+    """Metadados bibliograficos estruturados de um documento, para exportacao em planilha.
+
+    Preenchidos sob demanda (extracao por IA + edicao humana), apenas para documentos ja
+    marcados como relevantes na revisao humana. Ver apps.reviews.models.Review.eh_relevante.
+    """
+
+    class EsferaLegislativa(models.TextChoices):
+        FEDERAL = "federal", "Federal"
+        ESTADUAL = "estadual", "Estadual"
+        MUNICIPAL = "municipal", "Municipal"
+        OUTRO = "outro", "Outro"
+
+    document = models.OneToOneField(
+        Document, on_delete=models.CASCADE, related_name="metadata",
+    )
+
+    tipo_ato = models.CharField(max_length=120, blank=True, default="")
+    numero_identificacao = models.CharField(max_length=200, blank=True, default="")
+    local_emissao = models.CharField(max_length=200, blank=True, default="")
+    data_emissao = models.CharField(max_length=100, blank=True, default="")
+    esfera_legislativa = models.CharField(
+        max_length=20, choices=EsferaLegislativa.choices, blank=True, default="",
+    )
+    esfera_abrangencia = models.CharField(max_length=300, blank=True, default="")
+    ente_emissor = models.CharField(max_length=300, blank=True, default="")
+    ente_emissor_assinante = models.CharField(max_length=300, blank=True, default="")
+    ementa = models.TextField(blank=True, default="")
+    resumo_verbete = models.TextField(blank=True, default="")
+    elementos_tematicos = models.TextField(blank=True, default="")
+
+    gerado_por_ia = models.BooleanField(default=False)
+    modelo_ia = models.CharField(max_length=64, blank=True, default="")
+    resposta_crua = models.TextField(blank=True, default="")
+    editado_manualmente = models.BooleanField(default=False)
+    tokens_input = models.PositiveIntegerField(null=True, blank=True)
+    tokens_output = models.PositiveIntegerField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        verbose_name = "Metadados do documento"
+        verbose_name_plural = "Metadados dos documentos"
+
+    def __str__(self) -> str:
+        return f"Metadados de {self.document}"
+
+    @property
+    def custo_estimado_usd(self) -> "Decimal | None":
+        """Espelha o calculo de apps.core.tasks (mesmas settings de preco por 1M tokens)."""
+        if self.tokens_input is None and self.tokens_output is None:
+            return None
+        preco_input = Decimal(str(getattr(settings, "OPENAI_PRECO_INPUT_POR_1M", "0.75")))
+        preco_output = Decimal(str(getattr(settings, "OPENAI_PRECO_OUTPUT_POR_1M", "4.50")))
+        total = (
+            (Decimal(self.tokens_input or 0) / Decimal(1_000_000)) * preco_input
+            + (Decimal(self.tokens_output or 0) / Decimal(1_000_000)) * preco_output
+        )
+        return total.quantize(Decimal("0.0001"))

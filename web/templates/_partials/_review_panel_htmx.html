@@ -1,0 +1,14 @@
+{% comment %}
+Wrapper usado SO na resposta HTMX de reviews:review (nao no include normal da pagina cheia).
+Alem de trocar #review-panel (comportamento normal), atualiza #metadata-card via out-of-band
+swap — o card de metadados vive FORA de #review-panel em documents/detail.html, entao sem
+isso ele só apareceria depois de um F5 na primeira vez que o documento fosse validado.
+{% endcomment %}
+{% include "_partials/_review_panel.html" %}
+<div id="metadata-card" class="t-card"
+     style="padding:14px;{% if not existente.eh_relevante %} display:none;{% endif %}"
+     hx-swap-oob="true">
+  {% if existente.eh_relevante %}
+    {% include "_partials/_metadata_panel.html" %}
+  {% endif %}
+</div>

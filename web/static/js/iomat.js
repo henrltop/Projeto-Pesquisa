@@ -1,4 +1,68 @@
 /* IOMAT UI — theme/density toggles, atalhos globais, command palette simples */
+
+window.IOMAT = window.IOMAT || {};
+
+// htmx so inclui o token CSRF automaticamente quando o elemento que dispara o request esta
+// dentro de um <form> com {% csrf_token %}. Botoes hx-post soltos (fora de form, ex.: "Gerar
+// dados com IA" antes de existir metadata) nao tinham token nenhum -> 403 Forbidden. Injeta o
+// header em TODO request htmx, resolvendo essa classe de bug de uma vez por todas.
+function _getCookie(name) {
+  var match = document.cookie.match("(^|; )" + name + "=([^;]*)");
+  return match ? decodeURIComponent(match[2]) : null;
+}
+document.body.addEventListener("htmx:configRequest", function (event) {
+  var token = _getCookie("csrftoken");
+  if (token) event.detail.headers["X-CSRFToken"] = token;
+});
+
+// Copia os dados de exportacao (14 colunas, embutidas via {{ dados_exportacao|json_script }})
+// para a area de transferencia em DOIS formatos ao mesmo tempo: uma tabela HTML (o Google
+// Sheets/Excel usam isso pra saber onde cada celula comeca/termina, mesmo com texto multilinha
+// dentro de uma celula) e texto simples TSV como fallback para navegadores sem suporte a
+// ClipboardItem/text-html.
+window.IOMAT.copiarInformacoesDocumento = function (btn) {
+  var dataEl = document.getElementById("dados-exportacao");
+  if (!dataEl) return;
+  var valores;
+  try {
+    valores = JSON.parse(dataEl.textContent);
+  } catch (e) {
+    return;
+  }
+
+  function escapeHtml(s) {
+    return String(s || "")
+      .replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;")
+      .replace(/\r?\n/g, "<br>");
+  }
+
+  var plain = valores.map(function (v) {
+    return String(v || "").replace(/\r?\n/g, " ").replace(/\t/g, " ");
+  }).join("\t");
+
+  var html = "<table><tr>" + valores.map(function (v) {
+    return "<td>" + escapeHtml(v) + "</td>";
+  }).join("") + "</tr></table>";
+
+  function feedback(ok) {
+    if (!btn) return;
+    var original = btn.textContent;
+    btn.textContent = ok ? "Copiado!" : "Falhou ao copiar";
+    setTimeout(function () { btn.textContent = original; }, 1500);
+  }
+
+  if (window.ClipboardItem) {
+    navigator.clipboard.write([
+      new ClipboardItem({
+        "text/plain": new Blob([plain], { type: "text/plain" }),
+        "text/html": new Blob([html], { type: "text/html" }),
+      }),
+    ]).then(function () { feedback(true); }, function () { feedback(false); });
+  } else {
+    navigator.clipboard.writeText(plain).then(function () { feedback(true); }, function () { feedback(false); });
+  }
+};
+
 (function () {
   "use strict";
 

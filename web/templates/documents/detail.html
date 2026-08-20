@@ -145,6 +145,12 @@
       </div>
 
       {% include "_partials/_review_panel.html" %}
+
+      <div id="metadata-card" class="t-card" style="padding:14px;{% if not existente.eh_relevante %} display:none;{% endif %}">
+        {% if existente.eh_relevante %}
+          {% include "_partials/_metadata_panel.html" %}
+        {% endif %}
+      </div>
     </div>
   </div>
 </div>

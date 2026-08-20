@@ -1,0 +1,119 @@
+{% comment %}
+Painel de metadados estruturados para exportacao em planilha. So aparece quando o documento
+foi marcado como relevante na revisao humana (ver documents/detail.html e reviews/review.html,
+que incluem este partial num t-card proprio, separado do card de revisao humana). Salva/gera
+via HTMX, substituindo a si mesmo (#metadata-panel) — inclui o botao "Copiar Informacoes" para
+que ele sempre reflita o dado mais recente apos gerar/salvar.
+Contexto: ver apps.documents.forms.metadata_panel_context.
+{% endcomment %}
+<div id="metadata-panel">
+  <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px; margin:0 0 4px; flex-wrap:wrap;">
+    <p style="font-size:13px; font-weight:600; color:var(--t-ink); margin:0;">
+      Informações necessárias do documento
+    </p>
+    {% if metadata %}
+      <span class="t-mono" style="font-size:9px; color:var(--t-ink-3); white-space:nowrap;">
+        {% if metadata.editado_manualmente %}editado manualmente
+        {% elif metadata.gerado_por_ia %}gerado por IA ({{ metadata.modelo_ia }})
+        {% endif %}
+      </span>
+    {% endif %}
+  </div>
+  <p style="font-size:11px; color:var(--t-ink-3); margin:0 0 12px;">
+    Extraia e edite os dados do ato (ementa, ente emissor, esfera legislativa etc.) e copie
+    tudo pronto para colar numa linha da planilha externa de pesquisa.
+  </p>
+
+  {% if not metadata %}
+    <button type="button" class="t-btn t-btn-ai" style="font-size:11px; padding:7px 14px;"
+            hx-post="{% url 'documents:gerar_metadados' doc.id %}"
+            hx-target="#metadata-panel" hx-swap="outerHTML" hx-indicator="#metadata-loading">
+      Gerar dados com IA
+    </button>
+    <span id="metadata-loading" class="htmx-indicator t-mono"
+          style="font-size:10px; color:var(--t-ink-3); margin-left:8px;">gerando…</span>
+  {% else %}
+    <form hx-post="{% url 'documents:salvar_metadados' doc.id %}"
+          hx-target="#metadata-panel" hx-swap="outerHTML"
+          style="display:flex; flex-direction:column; gap:8px;">
+      {% csrf_token %}
+      <div style="display:grid; grid-template-columns: 1fr 1fr; gap:8px;">
+        <div>
+          <label class="t-label" style="font-size:10px;">Nomenclatura/Tipo</label>
+          {{ metadata_form.tipo_ato }}
+        </div>
+        <div>
+          <label class="t-label" style="font-size:10px;">Número de identificação</label>
+          {{ metadata_form.numero_identificacao }}
+        </div>
+        <div>
+          <label class="t-label" style="font-size:10px;">Local de emissão</label>
+          {{ metadata_form.local_emissao }}
+        </div>
+        <div>
+          <label class="t-label" style="font-size:10px;">Data de emissão</label>
+          {{ metadata_form.data_emissao }}
+        </div>
+        <div>
+          <label class="t-label" style="font-size:10px;">Esfera legislativa</label>
+          {{ metadata_form.esfera_legislativa }}
+        </div>
+        <div>
+          <label class="t-label" style="font-size:10px;">Esfera de abrangência/destinação</label>
+          {{ metadata_form.esfera_abrangencia }}
+        </div>
+        <div>
+          <label class="t-label" style="font-size:10px;">Ente emissor</label>
+          {{ metadata_form.ente_emissor }}
+        </div>
+        <div>
+          <label class="t-label" style="font-size:10px;">Ente emissor assinante</label>
+          {{ metadata_form.ente_emissor_assinante }}
+        </div>
+      </div>
+      <div>
+        <label class="t-label" style="font-size:10px;">Ementa (Súmula/Epígrafe/Preâmbulo)</label>
+        {{ metadata_form.ementa }}
+      </div>
+      <div>
+        <label class="t-label" style="font-size:10px;">Resumo descritivo/Verbete do pesquisador</label>
+        {{ metadata_form.resumo_verbete }}
+      </div>
+      <div>
+        <label class="t-label" style="font-size:10px;">Elementos temáticos do conteúdo</label>
+        {{ metadata_form.elementos_tematicos }}
+      </div>
+
+      {% if metadata_form.errors %}
+        <p class="t-mono" style="font-size:11px; color:var(--t-err); margin:0;">
+          Confira os campos destacados.
+        </p>
+      {% endif %}
+
+      <div style="display:flex; gap:8px; align-items:center;">
+        <button class="t-btn t-btn-primary" style="font-size:11px; padding:7px 14px;">Salvar alterações</button>
+        <button type="button" class="t-btn t-btn-ai" style="font-size:11px; padding:7px 14px;"
+                hx-post="{% url 'documents:gerar_metadados' doc.id %}"
+                hx-target="#metadata-panel" hx-swap="outerHTML" hx-indicator="#metadata-loading">
+          Gerar novamente com IA
+        </button>
+        <span id="metadata-loading" class="htmx-indicator t-mono"
+              style="font-size:10px; color:var(--t-ink-3);">gerando…</span>
+      </div>
+      {% if metadata.custo_estimado_usd %}
+        <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0;">
+          Custo estimado: US$ {{ metadata.custo_estimado_usd }}
+        </p>
+      {% endif %}
+    </form>
+  {% endif %}
+
+  {% if dados_exportacao %}
+    {{ dados_exportacao|json_script:"dados-exportacao" }}
+    <button type="button" id="btn-copiar-informacoes" class="t-btn t-btn-ok"
+            style="margin-top:10px; font-size:11px; padding:7px 14px;"
+            onclick="window.IOMAT.copiarInformacoesDocumento(this)">
+      Copiar Informações
+    </button>
+  {% endif %}
+</div>
