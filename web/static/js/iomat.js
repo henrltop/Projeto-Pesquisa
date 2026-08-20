@@ -15,6 +15,15 @@ document.body.addEventListener("htmx:configRequest", function (event) {
   if (token) event.detail.headers["X-CSRFToken"] = token;
 });
 
+// Justificativa expansivel ("ver mais/ver menos") — troca o rotulo do <details class="just-toggle">
+// ao abrir/fechar. Usado na lista de documentos e no resumo de revisao anterior.
+document.querySelectorAll(".just-toggle").forEach(function (d) {
+  d.addEventListener("toggle", function () {
+    var seta = d.querySelector(".just-seta");
+    if (seta) seta.textContent = d.open ? "ver menos" : "ver mais";
+  });
+});
+
 // Copia os dados de exportacao (14 colunas, embutidas via {{ dados_exportacao|json_script }})
 // para a area de transferencia em DOIS formatos ao mesmo tempo: uma tabela HTML (o Google
 // Sheets/Excel usam isso pra saber onde cada celula comeca/termina, mesmo com texto multilinha
