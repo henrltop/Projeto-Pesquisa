@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load documents_extras %}
 {% block title %}Revisar doc #{{ doc.id }}{% endblock %}
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
@@ -6,13 +7,24 @@
   <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:12px; flex-wrap:wrap;">
     <div>
       <h1 style="font-size:20px; font-weight:600; margin:0;">
-        {% if eh_duvidoso %}Revisão{% else %}Validar{% endif %} {% include "_partials/_hum_tag.html" %}
+        {% if eh_duvidoso %}Revisão{% else %}Validar{% endif %} -
+        {{ doc.nome_edicao|default:doc.edicao_id }}
+        <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">/ pág {{ doc.pagina }}</span>
+        {% include "_partials/_hum_tag.html" %}
       </h1>
       <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        doc #{{ doc.id }} · {{ doc.data_pub }} · ano {{ doc.ano }}
+        {{ doc.data_pub|data_br }} · ano {{ doc.ano }} · id da edição no IOMAT: {{ doc.edicao_id }}
       </p>
     </div>
-    <a class="t-btn t-btn-ghost" href="{% url 'reviews:queue' %}">← voltar para a fila</a>
+    <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+      {% if tem_filtro %}
+        {% if anterior_url %}<a class="t-btn t-btn-ghost" href="{{ anterior_url }}">← anterior</a>{% endif %}
+        {% if proximo_url %}<a class="t-btn t-btn-ghost" href="{{ proximo_url }}">próximo →</a>{% endif %}
+        <a class="t-btn t-btn-ghost" href="{{ lista_url }}">← voltar para a lista</a>
+      {% else %}
+        <a class="t-btn t-btn-ghost" href="{% url 'reviews:queue' %}">← voltar para a fila</a>
+      {% endif %}
+    </div>
   </div>
 
   <div style="display:grid; grid-template-columns: minmax(0, 2fr) minmax(280px, 1fr); gap:16px; align-items:start;">
@@ -20,18 +32,7 @@
     {# ---- Esquerda: conteudo do doc ---- #}
     <div style="display:flex; flex-direction:column; gap:12px; min-width:0;">
 
-      <div class="t-card" style="padding:12px 14px; display:flex; justify-content:space-between; align-items:center; gap:8px;">
-        <p style="font-size:13px; font-weight:600; margin:0;">
-          {{ doc.nome_edicao|default:doc.edicao_id }}
-          <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">/ pág {{ doc.pagina }}</span>
-        </p>
-        <div style="display:flex; gap:6px;">
-          {% if doc.link_oficial %}<a class="t-btn t-btn-ghost" target="_blank" href="{{ doc.link_oficial }}">IOMAT</a>{% endif %}
-          {% if doc.caminho_pdf %}<a class="t-btn t-btn-ghost" target="_blank" href="{% url 'documents:pagina_pdf' doc.id doc.pagina %}">PDF em nova aba</a>{% endif %}
-        </div>
-      </div>
-
-      {% include "_partials/_pdf_marker.html" %}
+      {% include "_partials/_pdf_marker.html" with mostrar_link_iomat=True %}
 
       <div class="t-card" style="padding:14px;">
         <div style="display:flex; justify-content:space-between; align-items:center; margin:0 0 8px;">
@@ -67,12 +68,48 @@
         {% endif %}
       </div>
 
-      <form method="post" class="t-card" id="review-form" style="display:flex; flex-direction:column; gap:12px;">
+      <form method="post" action="{% url 'reviews:review' doc.id %}{% if querystring %}?{{ querystring }}{% endif %}"
+            class="t-card" id="review-form" style="display:flex; flex-direction:column; gap:12px;">
         {% csrf_token %}
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                   color:var(--t-ink-3); margin:0;">
           {% if existente %}Atualizar revisão{% else %}Minha revisão{% endif %}
         </p>
+
+        {% if existente %}
+          <div style="padding:8px 10px; border-radius:6px; background:var(--t-surface-2);
+                      border:1px solid var(--t-rule);">
+            {% if existente.comentario %}
+              <details class="just-toggle">
+                <summary style="display:flex; flex-direction:column; gap:6px;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    {% include "_partials/_status_pill.html" with status=existente.decisao label=existente.get_decisao_display %}
+                    {% include "_partials/_hum_tag.html" %}
+                    <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">
+                      {{ existente.revisor.username }} · {{ existente.created_at|date:"d/m H:i" }}
+                    </span>
+                    <span class="t-mono just-seta" style="margin-left:auto;">ver mais</span>
+                  </div>
+                  <span class="just-resumo" style="color:var(--t-ink-2); font-size:11px;
+                               overflow:hidden; text-overflow:ellipsis; white-space:nowrap; display:block;">
+                    {{ existente.comentario }}
+                  </span>
+                </summary>
+                <p style="font-size:11.5px; color:var(--t-ink-2); line-height:1.55; margin:6px 0 0; white-space:normal;">
+                  {{ existente.comentario }}
+                </p>
+              </details>
+            {% else %}
+              <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                {% include "_partials/_status_pill.html" with status=existente.decisao label=existente.get_decisao_display %}
+                {% include "_partials/_hum_tag.html" %}
+                <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">
+                  {{ existente.revisor.username }} · {{ existente.created_at|date:"d/m H:i" }}
+                </span>
+              </div>
+            {% endif %}
+          </div>
+        {% endif %}
 
         {% if decisao_concordante %}
           <p class="t-help" style="margin:0;">

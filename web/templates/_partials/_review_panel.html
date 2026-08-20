@@ -1,7 +1,7 @@
 {% comment %}
-Painel de validação humana inline. Salva via HTMX (sem trocar de página) e
-substitui a si mesmo (#review-panel) com a resposta. Contexto: ver
-apps.reviews.forms.panel_context.
+Painel de revisão humana — somente leitura. Criar/alterar a decisão só acontece na tela
+dedicada de validação (reviews:review), que tem atalhos de teclado e navegação sequencial
+pela lista filtrada. Contexto: ver apps.reviews.forms.panel_context.
 {% endcomment %}
 <div class="t-card" id="review-panel" style="padding:14px;">
   <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
@@ -23,38 +23,10 @@ apps.reviews.forms.panel_context.
   {% endif %}
 
   {% if classificacao_atual %}
-    <form hx-post="{% url 'reviews:review' doc.id %}"
-          hx-target="#review-panel" hx-swap="outerHTML"
-          style="display:flex; flex-direction:column; gap:8px;">
-      {% csrf_token %}
-      {% if decisao_concordante %}
-        <p class="t-help" style="margin:0;">
-          IA classificou como <strong>{{ classificacao_atual.get_classificacao_display }}</strong>.
-          A opção marcada é "concordar"; escolher outra = discordar (exige justificativa).
-        </p>
-      {% endif %}
-
-      <select name="decisao" class="t-select">
-        {% for value, label in decisoes %}
-          <option value="{{ value }}" {% if value == selected_decisao %}selected{% endif %}>
-            {{ label }}{% if value == decisao_concordante %}  ✓ concorda c/ IA{% endif %}
-          </option>
-        {% endfor %}
-      </select>
-
-      <textarea name="comentario" class="form-input" rows="2"
-                placeholder="Justificativa (obrigatória só se discordar)">{{ form.comentario.value|default:'' }}</textarea>
-
-      {% if form.errors %}
-        <p class="t-mono" style="font-size:11px; color:var(--t-err); margin:0;">
-          {% for field, errs in form.errors.items %}{{ errs.0 }} {% endfor %}
-        </p>
-      {% endif %}
-
-      <button class="t-btn t-btn-ok" style="justify-content:center; padding:7px;">
-        {% if existente %}Atualizar validação{% else %}Validar{% endif %}
-      </button>
-    </form>
+    <a class="t-btn t-btn-ok" href="{% url 'reviews:review' doc.id %}"
+       style="justify-content:center; padding:7px; text-decoration:none;">
+      {% if existente %}Atualizar validação{% else %}Validar{% endif %} →
+    </a>
   {% else %}
     <p style="font-size:12px; color:var(--t-ink-3); margin:0;">Documento ainda não classificado.</p>
   {% endif %}

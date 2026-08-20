@@ -158,7 +158,7 @@
             </td>
             <td class="num" style="white-space:nowrap;">
               {% if c %}
-                <a href="{% url 'reviews:review' doc.id %}"
+                <a href="{% url 'reviews:review' doc.id %}{% if querystring_atual %}?{{ querystring_atual }}{% endif %}"
                    style="color:var(--t-ink-3); text-decoration:none; font-size:11px;">validar</a>
                 <span style="color:var(--t-rule-2);">·</span>
               {% endif %}
@@ -192,25 +192,12 @@
   {% endif %}
 </div>
 
-<style>
-  .just-toggle summary::-webkit-details-marker { display:none; }
-  .just-toggle[open] .just-resumo { display:none !important; }
-  .just-toggle[open] .just-seta { background:var(--t-surface-3); }
-  .just-seta:hover { background:var(--t-surface-3); }
-</style>
 <script>
   // Linha inteira clicável — sem atrapalhar links, botões e o abre/fecha da justificativa.
   document.querySelectorAll("tr.row-link").forEach(function (tr) {
     tr.addEventListener("click", function (ev) {
       if (ev.target.closest("a, button, details, summary, input, select, label")) return;
       window.location = tr.dataset.href;
-    });
-  });
-  // Troca o rótulo ▾ abrir / ▴ fechar
-  document.querySelectorAll(".just-toggle").forEach(function (d) {
-    d.addEventListener("toggle", function () {
-      var seta = d.querySelector(".just-seta");
-      if (seta) seta.textContent = d.open ? "ver menos" : "ver mais";
     });
   });
 </script>

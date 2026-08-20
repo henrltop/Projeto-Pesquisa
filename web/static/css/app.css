@@ -268,6 +268,21 @@ body {
 .t-table tbody tr:hover td { background: var(--t-surface-2); }
 .t-table td.num, .t-table th.num { font-family: var(--mono); text-align: right; }
 
+/* ---------- Justificativa expansivel ("ver mais/ver menos") ----------
+   Comportamento (toggle do rotulo) em iomat.js. Usado na lista de documentos
+   e no resumo da revisao anterior em reviews/review.html. */
+/* layout interno do summary fica a cargo de quem usa (cada caso arruma as linhas diferente) */
+.just-toggle summary { list-style: none; cursor: pointer; }
+.just-toggle summary::-webkit-details-marker { display: none; }
+.just-toggle[open] .just-resumo { display: none !important; }
+.just-toggle[open] .just-seta { background: var(--t-surface-3); }
+.just-seta {
+  font-family: var(--mono); font-size: 9px; color: var(--t-ink-2); flex-shrink: 0;
+  background: var(--t-surface-2); border: 1px solid var(--t-rule);
+  border-radius: 10px; padding: 2px 8px; white-space: nowrap;
+}
+.just-seta:hover { background: var(--t-surface-3); }
+
 /* ---------- KPI row ---------- */
 .kpi-row { display: grid; grid-template-columns: repeat(5, 1fr); border: 1px solid var(--t-rule); border-radius: var(--radius-lg); background: var(--t-surface); overflow: hidden; }
 .kpi-cell { padding: 16px 18px; border-left: 1px solid var(--t-rule); }

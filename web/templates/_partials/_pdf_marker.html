@@ -4,7 +4,11 @@ Baixa cada página sob demanda via /documentos/<id>/contexto/<página>/.
 
 Uso:
   {% include "_partials/_pdf_marker.html" %}
+  {% include "_partials/_pdf_marker.html" with mostrar_link_iomat=True %}
 Requer no contexto: doc, paginas_ato (lista), termo_buscado (str).
+mostrar_link_iomat: opcional — mostra um botão verde "Ver no IOMAT" junto dos outros botões
+(usado em reviews/review.html, que não tem outro link pro IOMAT na página; documents/detail.html
+já tem o seu próprio botão "Ver no IOMAT" no cabeçalho, então não passa essa flag).
 {% endcomment %}
 <div class="t-card" style="padding:14px;"
      id="pdf-card"
@@ -28,6 +32,16 @@ Requer no contexto: doc, paginas_ato (lista), termo_buscado (str).
       <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
       abrir em nova aba
     </a>
+    {% if mostrar_link_iomat and doc.link_oficial %}
+      <a target="_blank" rel="noopener" href="{{ doc.link_oficial }}"
+         style="display:inline-flex; align-items:center; gap:5px; text-decoration:none;
+                font-size:11px; padding:4px 10px; border-radius:var(--radius-sm);
+                color:var(--t-ok); background:color-mix(in oklab, var(--t-ok) 12%, var(--t-surface));
+                border:1px solid color-mix(in oklab, var(--t-ok) 45%, var(--t-rule));">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+        Ver no IOMAT
+      </a>
+    {% endif %}
   </div>
 
   {# Carrossel: pagina-alvo no centro, vizinhas pelas setas #}

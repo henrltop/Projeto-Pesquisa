@@ -1,9 +1,9 @@
 import logging
+from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.db.models import Case, CharField, F, OuterRef, Q, Subquery, Value, When
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
@@ -12,11 +12,11 @@ from django.views.decorators.http import require_http_methods
 
 from apps.core.openai_client import OpenAIMetadataExtractor
 from apps.reviews.forms import panel_context
-from apps.reviews.models import Review
 from apps.searches.models import SearchJob
 
 from .forms import DocumentMetadataForm, metadata_panel_context
 from .models import Classification, Document, DocumentMetadata
+from .queries import documentos_filtrados_qs
 
 logger = logging.getLogger(__name__)
 
@@ -24,64 +24,18 @@ logger = logging.getLogger(__name__)
 @login_required
 @never_cache
 def document_list(request):
-    ultima_classe = (
-        Classification.objects
-        .filter(document=OuterRef("pk"))
-        .order_by("-created_at")
-        .values("classificacao")[:1]
-    )
-    ultima_review = (
-        Review.objects
-        .filter(document=OuterRef("pk"))
-        .order_by("-created_at")
-        .values("decisao")[:1]
-    )
-    ultimo_tipo = (
-        Classification.objects
-        .filter(document=OuterRef("pk"))
-        .order_by("-created_at")
-        .values("tipo_ato")[:1]
-    )
-    qs = Document.objects.all().annotate(
-        ultima_classe=Subquery(ultima_classe),
-        ultima_review=Subquery(ultima_review),
-        ultimo_tipo=Subquery(ultimo_tipo),
-    ).annotate(
-        estado_efetivo=Case(
-            When(ultima_review="super_relevante", then=Value("super_relevante")),
-            When(ultima_review="aprovado", then=Value("relevante")),
-            When(ultima_review="ressalva", then=Value("relevante")),
-            When(ultima_review="rejeitado", then=Value("irrelevante")),
-            default=F("ultima_classe"),
-            output_field=CharField(),
-        ),
-    )
-
     ano = request.GET.get("ano", "").strip()
     termo = request.GET.get("q", "").strip()
     classe = request.GET.get("classe", "").strip()
     busca = request.GET.get("busca", "").strip()
     tipo = request.GET.get("tipo", "").strip()
+    filtros = {"ano": ano, "q": termo, "classe": classe, "busca": busca, "tipo": tipo}
 
-    if ano.isdigit():
-        qs = qs.filter(ano=int(ano))
-    if termo:
-        qs = qs.filter(
-            Q(texto_bruto__icontains=termo)
-            | Q(classificacoes__termo_buscado__icontains=termo)
-        ).distinct()
-    if classe in dict(Classification.Classificacao.choices):
-        qs = qs.filter(estado_efetivo=classe)
-    if tipo:
-        # tipo_ato e texto livre da IA; "contem" pega variacoes
-        # (ex.: "concurso" casa "Edital de concurso" e "Concurso publico").
-        qs = qs.filter(ultimo_tipo__icontains=tipo)
+    qs = documentos_filtrados_qs(filtros)
 
     busca_obj = None
     if busca.isdigit():
         busca_obj = SearchJob.objects.filter(pk=int(busca)).first()
-        # documentos que tiveram alguma classificacao vinculada a essa busca
-        qs = qs.filter(classificacoes__search_job_id=int(busca)).distinct()
 
     paginator = Paginator(qs, 25)
     page = paginator.get_page(request.GET.get("page", 1))
@@ -109,7 +63,10 @@ def document_list(request):
         "documents/list.html",
         {
             "page": page,
-            "filtros": {"ano": ano, "q": termo, "classe": classe, "busca": busca, "tipo": tipo},
+            "filtros": filtros,
+            # Carregada pro link "validar" -> tela de revisao poder navegar
+            # sequencialmente pela mesma lista filtrada (ver apps.reviews.views.review_document).
+            "querystring_atual": urlencode({k: v for k, v in filtros.items() if v}),
             "classes": Classification.Classificacao.choices,
             "buscas": buscas,
             "busca_obj": busca_obj,
