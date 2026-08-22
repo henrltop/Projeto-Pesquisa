@@ -14,6 +14,11 @@ echo ">> dependencias"
 . .venv/bin/activate
 pip install -r requirements.txt --quiet
 
+# IMPORTANTE: manage.py usa config.settings.dev (SQLite) por padrao se essa variavel
+# nao estiver exportada. Sem ela, migrate/collectstatic rodam contra um banco SQLite
+# descartavel em vez do Postgres real de producao.
+export DJANGO_SETTINGS_MODULE=config.settings.prod
+
 echo ">> migrate"
 python manage.py migrate --noinput
 
