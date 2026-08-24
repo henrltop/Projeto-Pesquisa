@@ -28,6 +28,27 @@ class DocumentMetadataForm(forms.ModelForm):
         }
 
 
+# Cabecalho das 14 colunas, na mesma ordem de _dados_exportacao(). Usado no CSV da
+# exportacao por busca (apps.documents.views.exportar_csv); o botao "Copiar Informacoes"
+# de um documento so copia os valores, sem cabecalho.
+COLUNAS_EXPORTACAO = (
+    "Nomenclatura/Tipo",
+    "Numero de identificacao",
+    "Local e data de emissao",
+    "Esfera legislativa",
+    "Esfera de abrangencia/destinacao",
+    "Ente emissor",
+    "Ente emissor assinante",
+    "Ementa (Sumula/Epigrafe/Preambulo)",
+    "Resumo descritivo/Verbete do pesquisador",
+    "Elementos tematicos do conteudo",
+    "Veiculo de publicacao",
+    "Link oficial",
+    "Link no LEX",
+    "Bolsista",
+)
+
+
 def _dados_exportacao(doc, metadata, *, request=None):
     """14 colunas para o botão 'Copiar Informações', na ordem exigida pela planilha externa.
 
@@ -78,3 +99,12 @@ def metadata_panel_context(doc, *, form=None, request=None):
         "metadata_form": form,
         "dados_exportacao": _dados_exportacao(doc, metadata, request=request),
     }
+
+
+def dados_exportacao(doc, *, request=None):
+    """Linha de exportacao de um documento ja carregado (mesmas 14 colunas do painel).
+
+    None quando o documento nao foi aprovado na revisao humana. Conveniencia para quem
+    tem o Document em maos e nao o contexto do painel — ver exportar_csv.
+    """
+    return _dados_exportacao(doc, getattr(doc, "metadata", None), request=request)

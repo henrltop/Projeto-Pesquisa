@@ -1,10 +1,11 @@
+import csv
 import logging
 from urllib.parse import urlencode
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
-from django.http import FileResponse, Http404, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
 from django.views.decorators.cache import never_cache
@@ -14,9 +15,14 @@ from apps.core.openai_client import OpenAIMetadataExtractor
 from apps.reviews.forms import panel_context
 from apps.searches.models import SearchJob
 
-from .forms import DocumentMetadataForm, metadata_panel_context
+from .forms import (
+    COLUNAS_EXPORTACAO,
+    DocumentMetadataForm,
+    dados_exportacao,
+    metadata_panel_context,
+)
 from .models import Classification, Document, DocumentMetadata
-from .queries import documentos_filtrados_qs
+from .queries import documentos_aprovados_da_busca, documentos_filtrados_qs
 
 logger = logging.getLogger(__name__)
 
@@ -217,6 +223,42 @@ def _doc_eh_relevante(doc: Document) -> bool:
     return bool(review and review.eh_relevante)
 
 
+def _extrair_e_gravar_metadados(doc: Document, profile) -> None:
+    """Chama a IA e grava DocumentMetadata do documento. Propaga excecao em caso de falha.
+
+    Compartilhado entre a geracao de um documento (gerar_metadados) e a geracao em lote
+    da exportacao por busca (exportar_gerar), para que as duas gravem exatamente os
+    mesmos campos.
+    """
+    modelo = profile.modelo_efetivo
+    extractor = OpenAIMetadataExtractor(
+        api_key=profile.get_openai_key(), model=modelo, base_url=profile.base_url_efetivo,
+    )
+    extraido = extractor.extrair(doc.texto_bruto or "")
+    DocumentMetadata.objects.update_or_create(
+        document=doc,
+        defaults={
+            "tipo_ato": extraido.tipo_ato,
+            "numero_identificacao": extraido.numero_identificacao,
+            "local_emissao": extraido.local_emissao,
+            "data_emissao": extraido.data_emissao,
+            "esfera_legislativa": extraido.esfera_legislativa,
+            "esfera_abrangencia": extraido.esfera_abrangencia,
+            "ente_emissor": extraido.ente_emissor,
+            "ente_emissor_assinante": extraido.ente_emissor_assinante,
+            "ementa": extraido.ementa,
+            "resumo_verbete": extraido.resumo_verbete,
+            "elementos_tematicos": extraido.elementos_tematicos,
+            "gerado_por_ia": True,
+            "modelo_ia": modelo,
+            "resposta_crua": extraido.resposta_crua,
+            "editado_manualmente": False,
+            "tokens_input": extraido.tokens_input,
+            "tokens_output": extraido.tokens_output,
+        },
+    )
+
+
 @login_required
 @require_http_methods(["POST"])
 def gerar_metadados(request, pk: int):
@@ -232,32 +274,7 @@ def gerar_metadados(request, pk: int):
             messages.error(request, "Configure sua chave e modelo de IA no perfil antes de gerar metadados.")
         else:
             try:
-                extractor = OpenAIMetadataExtractor(
-                    api_key=api_key, model=modelo, base_url=profile.base_url_efetivo,
-                )
-                extraido = extractor.extrair(doc.texto_bruto or "")
-                DocumentMetadata.objects.update_or_create(
-                    document=doc,
-                    defaults={
-                        "tipo_ato": extraido.tipo_ato,
-                        "numero_identificacao": extraido.numero_identificacao,
-                        "local_emissao": extraido.local_emissao,
-                        "data_emissao": extraido.data_emissao,
-                        "esfera_legislativa": extraido.esfera_legislativa,
-                        "esfera_abrangencia": extraido.esfera_abrangencia,
-                        "ente_emissor": extraido.ente_emissor,
-                        "ente_emissor_assinante": extraido.ente_emissor_assinante,
-                        "ementa": extraido.ementa,
-                        "resumo_verbete": extraido.resumo_verbete,
-                        "elementos_tematicos": extraido.elementos_tematicos,
-                        "gerado_por_ia": True,
-                        "modelo_ia": modelo,
-                        "resposta_crua": extraido.resposta_crua,
-                        "editado_manualmente": False,
-                        "tokens_input": extraido.tokens_input,
-                        "tokens_output": extraido.tokens_output,
-                    },
-                )
+                _extrair_e_gravar_metadados(doc, profile)
             except Exception:  # noqa: BLE001
                 logger.exception("Falha ao gerar metadados do doc %s", doc.pk)
                 messages.error(request, "Falha ao gerar metadados com IA. Tente novamente.")
@@ -295,3 +312,123 @@ def salvar_metadados(request, pk: int):
             metadata_panel_context(doc, form=form, request=request),
         )
     return redirect(doc.get_absolute_url())
+
+
+# ---------------------------------------------------------------------------
+# Exportacao da planilha de uma busca (documentos aprovados na revisao humana)
+# ---------------------------------------------------------------------------
+
+_SESSAO_FALHAS = "export_metadados_falhas"
+
+
+def _busca_da_query(request) -> SearchJob:
+    """A exportacao so existe no contexto de UMA busca — sem ?busca=N nao ha o que exportar."""
+    busca_id = (request.GET.get("busca") or "").strip()
+    if not busca_id.isdigit():
+        raise Http404("A exportacao exige o filtro de uma busca especifica.")
+    return get_object_or_404(SearchJob, pk=int(busca_id))
+
+
+def _ids_com_falha(request, busca_id: int) -> set[int]:
+    """Documentos que ja falharam nesta sessao.
+
+    Sem isso o loop do HTMX escolheria eternamente o mesmo documento pendente: ele falha,
+    continua sem metadata, volta a ser "o proximo" — e a tela gira pra sempre gastando IA.
+    """
+    return set(request.session.get(_SESSAO_FALHAS, {}).get(str(busca_id), []))
+
+
+def _marcar_falha(request, busca_id: int, doc_id: int) -> None:
+    todas = request.session.get(_SESSAO_FALHAS, {})
+    ids = set(todas.get(str(busca_id), []))
+    ids.add(doc_id)
+    todas[str(busca_id)] = sorted(ids)
+    request.session[_SESSAO_FALHAS] = todas
+    request.session.modified = True
+
+
+def _estado_exportacao(request, busca: SearchJob) -> dict:
+    """Contexto do painel de progresso: quantos aprovados, quantos ja tem metadados, qual o proximo."""
+    docs = list(documentos_aprovados_da_busca(busca.pk))
+    falhas = _ids_com_falha(request, busca.pk)
+    sem_metadata = [d for d in docs if getattr(d, "metadata", None) is None]
+    pendentes = [d for d in sem_metadata if d.pk not in falhas]
+    com_falha = [d for d in sem_metadata if d.pk in falhas]
+    prontos = len(docs) - len(sem_metadata)
+    return {
+        "busca": busca,
+        "total": len(docs),
+        "prontos": prontos,
+        "restantes": len(pendentes),
+        "falhas": len(com_falha),
+        "proximo": pendentes[0] if pendentes else None,
+        "pct": round(prontos * 100 / len(docs)) if docs else 0,
+        "colunas": len(COLUNAS_EXPORTACAO),
+    }
+
+
+@login_required
+@never_cache
+def exportar_busca(request):
+    """Tela que gera os metadados faltantes dos aprovados e entrega o CSV da planilha."""
+    busca = _busca_da_query(request)
+    return render(request, "documents/exportar.html", _estado_exportacao(request, busca))
+
+
+@login_required
+@require_http_methods(["POST"])
+def exportar_gerar(request):
+    """Gera os metadados de UM documento pendente e devolve o painel de progresso.
+
+    O partial se redispara sozinho (hx-trigger="load") enquanto sobrar pendente, entao cada
+    requisicao carrega uma unica chamada de IA. Gerar os N documentos numa tacada so estouraria
+    o timeout do Gunicorn em producao (58 documentos na maior busca).
+    """
+    busca = _busca_da_query(request)
+    estado = _estado_exportacao(request, busca)
+    doc = estado["proximo"]
+    if doc is None:
+        return render(request, "_partials/_export_progress.html", estado)
+
+    profile = request.user.profile
+    try:
+        tem_chave = bool(profile.get_openai_key())
+    except Exception:  # noqa: BLE001 — FIELD_ENCRYPTION_KEY ausente/invalida derruba o decrypt
+        logger.exception("Nao foi possivel ler a chave de IA do usuario %s", request.user.pk)
+        tem_chave = False
+    if not tem_chave or not profile.modelo_efetivo:
+        estado["erro"] = "Configure sua chave e modelo de IA no perfil antes de gerar."
+        estado["proximo"] = None  # interrompe o loop; adiantar nada sem chave configurada
+        return render(request, "_partials/_export_progress.html", estado)
+
+    try:
+        _extrair_e_gravar_metadados(doc, profile)
+    except Exception:  # noqa: BLE001
+        logger.exception("Falha ao gerar metadados do doc %s (exportacao da busca %s)", doc.pk, busca.pk)
+        _marcar_falha(request, busca.pk, doc.pk)
+
+    return render(request, "_partials/_export_progress.html", _estado_exportacao(request, busca))
+
+
+@login_required
+def exportar_csv(request):
+    """CSV com as 14 colunas dos aprovados da busca, um documento por linha.
+
+    Delimitador ';' e BOM UTF-8 porque e o que o Excel em pt-BR abre com as colunas ja
+    separadas (com ',' ele joga a linha inteira numa celula so). Quebras de linha viram
+    espaco, como no botao "Copiar Informacoes" de um documento.
+    """
+    busca = _busca_da_query(request)
+
+    resposta = HttpResponse(content_type="text/csv; charset=utf-8")
+    resposta["Content-Disposition"] = f'attachment; filename="busca-{busca.pk}-aprovados.csv"'
+    resposta.write("\ufeff")
+
+    writer = csv.writer(resposta, delimiter=";", quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+    writer.writerow(COLUNAS_EXPORTACAO)
+    for doc in documentos_aprovados_da_busca(busca.pk):
+        linha = dados_exportacao(doc, request=request)
+        if linha is None:  # defensivo: a query ja filtra por review aprovada
+            continue
+        writer.writerow([" ".join(str(v or "").split()) for v in linha])
+    return resposta

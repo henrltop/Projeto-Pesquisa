@@ -3,11 +3,20 @@
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
 
-  <div>
-    <h1 style="font-size:20px; font-weight:600; margin:0;">Documentos</h1>
-    <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-      páginas do Diário Oficial de MT já processadas
-    </p>
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div>
+      <h1 style="font-size:20px; font-weight:600; margin:0;">Documentos</h1>
+      <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
+        páginas do Diário Oficial de MT já processadas
+      </p>
+    </div>
+    {# So faz sentido dentro de UMA busca: a planilha e por busca (ver documents:exportar). #}
+    {% if busca_obj %}
+      <a class="t-btn t-btn-primary" style="font-size:11px; white-space:nowrap;"
+         href="{% url 'documents:exportar' %}?busca={{ busca_obj.id }}">
+        Gerar planilha dos aprovados
+      </a>
+    {% endif %}
   </div>
 
   {# ---- Banner: filtrando por busca específica ---- #}

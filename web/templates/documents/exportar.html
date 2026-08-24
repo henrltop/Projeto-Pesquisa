@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Planilha da Busca #{{ busca.id }} - IOMAT{% endblock %}
+{% block content %}
+<div style="display:flex; flex-direction:column; gap:16px;">
+
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
+    <div>
+      <h1 style="font-size:20px; font-weight:600; margin:0;">Planilha da Busca #{{ busca.id }}</h1>
+      <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
+        {{ busca.termo }} · {{ busca.ano_inicio }}–{{ busca.ano_fim }}
+      </p>
+    </div>
+    <a class="t-btn t-btn-ghost" style="font-size:11px;"
+       href="{% url 'documents:list' %}?busca={{ busca.id }}">← voltar aos documentos</a>
+  </div>
+
+  {% if total %}
+    <p style="font-size:12px; color:var(--t-ink-2); margin:0;">
+      <strong>{{ total }}</strong> documento{{ total|pluralize }} aprovado{{ total|pluralize }} na
+      revisão humana nesta busca. As informações necessárias de cada um são extraídas por IA e
+      entregues num arquivo <span class="t-mono">.csv</span> com as {{ colunas }} colunas da
+      planilha de pesquisa — uma linha por documento.
+    </p>
+
+    {% include "_partials/_export_progress.html" %}
+
+    <p style="font-size:11px; color:var(--t-ink-3); margin:0;">
+      Documentos que já tiveram as informações geradas ou editadas à mão são reaproveitados como
+      estão — a IA só é chamada para os que ainda não têm nada.
+    </p>
+  {% else %}
+    <div class="t-card" style="padding:16px;">
+      <p style="font-size:13px; margin:0 0 6px;">Nenhum documento aprovado nesta busca ainda.</p>
+      <p style="font-size:11px; color:var(--t-ink-3); margin:0;">
+        A planilha usa apenas documentos marcados como <strong>Super relevante</strong>,
+        <strong>Aprovado</strong> ou <strong>Aprovado com ressalva</strong> na revisão humana.
+        Valide alguns documentos e volte aqui.
+      </p>
+    </div>
+  {% endif %}
+
+</div>
+
+<style>
+/* Pontinho pulsante do estado "gerando". Fica na pagina (nao no partial) porque o partial
+   e trocado a cada documento gerado — assim a animacao nao reinicia a cada swap. */
+.export-dot {
+  display:inline-block; width:8px; height:8px; border-radius:50%;
+  background: var(--t-ai); animation: exportPulse 1.4s ease-out infinite;
+}
+@keyframes exportPulse {
+  0%   { box-shadow: 0 0 0 0   color-mix(in oklab, var(--t-ai) 40%, transparent); }
+  70%  { box-shadow: 0 0 0 6px transparent; }
+  100% { box-shadow: 0 0 0 0   transparent; }
+}
+</style>
+{% endblock %}

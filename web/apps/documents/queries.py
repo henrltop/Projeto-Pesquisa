@@ -83,3 +83,22 @@ def vizinhos_na_lista(doc_id: int, filtros: dict) -> tuple[int | None, int | Non
     anterior = pks[idx - 1] if idx > 0 else None
     proximo = pks[idx + 1] if idx < len(pks) - 1 else None
     return anterior, proximo
+
+
+def documentos_aprovados_da_busca(busca_id: int) -> QuerySet[Document]:
+    """Documentos de uma busca aprovados na revisao humana (Review.RELEVANTES).
+
+    Usado pela exportacao da planilha (documents/exportar.html). A ordem aqui e
+    cronologica (ano/edicao/pagina), nao a da lista na tela (-primeiro_visto_em):
+    numa planilha de pesquisa o util e seguir a ordem de publicacao.
+    """
+    return (
+        Document.objects
+        .filter(
+            classificacoes__search_job_id=busca_id,
+            reviews__decisao__in=Review.RELEVANTES,
+        )
+        .distinct()
+        .select_related("metadata")
+        .order_by("ano", "edicao_id", "pagina")
+    )
