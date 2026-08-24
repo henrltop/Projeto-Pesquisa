@@ -28,14 +28,14 @@
         Mostrando apenas documentos da <strong>Busca #{{ busca_obj.id }}</strong> —
         <span class="t-mono">{{ busca_obj.termo }} · {{ busca_obj.ano_inicio }}–{{ busca_obj.ano_fim }}</span>
       </span>
-      <a href="?{% if filtros.q %}q={{ filtros.q|urlencode }}&{% endif %}{% if filtros.ano %}ano={{ filtros.ano }}&{% endif %}{% if filtros.classe %}classe={{ filtros.classe }}&{% endif %}{% if filtros.tipo %}tipo={{ filtros.tipo|urlencode }}{% endif %}"
+      <a href="?{% if filtros.q %}q={{ filtros.q|urlencode }}&{% endif %}{% if filtros.ano %}ano={{ filtros.ano }}&{% endif %}{% if filtros.classe %}classe={{ filtros.classe }}&{% endif %}{% if filtros.origem %}origem={{ filtros.origem }}&{% endif %}{% if filtros.tipo %}tipo={{ filtros.tipo|urlencode }}{% endif %}"
          class="t-btn t-btn-ghost" style="font-size:11px;">× remover filtro de busca</a>
     </div>
   {% endif %}
 
   {# ---- Filtros ---- #}
   <form method="get" class="t-card"
-        style="display:grid; grid-template-columns: 1.6fr 0.8fr 1fr 1.3fr 1.3fr auto; gap:12px; align-items:end;">
+        style="display:grid; grid-template-columns: 1.4fr 0.7fr 1fr 0.8fr 1.1fr 1.2fr auto; gap:12px; align-items:end;">
     <div>
       <label class="t-label">Busca no texto / termo</label>
       <input class="t-input" name="q" value="{{ filtros.q }}" placeholder="palavra ou frase">
@@ -51,6 +51,14 @@
         {% for v, label in classes %}
           <option value="{{ v }}" {% if filtros.classe == v %}selected{% endif %}>{{ label }}</option>
         {% endfor %}
+      </select>
+    </div>
+    <div>
+      <label class="t-label">Origem</label>
+      <select class="t-select" name="origem">
+        <option value="">Todas</option>
+        <option value="ia" {% if filtros.origem == "ia" %}selected{% endif %}>IA</option>
+        <option value="hum" {% if filtros.origem == "hum" %}selected{% endif %}>Humano</option>
       </select>
     </div>
     <div>
@@ -76,16 +84,28 @@
   </form>
 
   {# ---- Chips rápidos ---- #}
-  <div style="display:flex; gap:6px; flex-wrap:wrap;">
+  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
     {% for v, label in classes %}
-      <a href="?classe={{ v }}{% if filtros.q %}&q={{ filtros.q|urlencode }}{% endif %}{% if filtros.ano %}&ano={{ filtros.ano }}{% endif %}{% if filtros.busca %}&busca={{ filtros.busca }}{% endif %}{% if filtros.tipo %}&tipo={{ filtros.tipo|urlencode }}{% endif %}"
+      <a href="?classe={{ v }}{% if filtros.q %}&q={{ filtros.q|urlencode }}{% endif %}{% if filtros.ano %}&ano={{ filtros.ano }}{% endif %}{% if filtros.origem %}&origem={{ filtros.origem }}{% endif %}{% if filtros.busca %}&busca={{ filtros.busca }}{% endif %}{% if filtros.tipo %}&tipo={{ filtros.tipo|urlencode }}{% endif %}"
          style="font-family:var(--mono); font-size:10px; text-decoration:none;
                 padding:3px 8px; border-radius:4px;
                 {% if filtros.classe == v %}background:var(--t-ink); color:var(--t-surface);{% else %}background:var(--t-surface-2); color:var(--t-ink-2); border:1px solid var(--t-rule);{% endif %}">
         {{ label }}
       </a>
     {% endfor %}
-    {% if filtros.classe or filtros.q or filtros.ano or filtros.busca or filtros.tipo %}
+
+    <span style="width:1px; height:16px; background:var(--t-rule); margin:0 2px;"></span>
+
+    {% for v, label in origens %}
+      <a href="?origem={{ v }}{% if filtros.q %}&q={{ filtros.q|urlencode }}{% endif %}{% if filtros.ano %}&ano={{ filtros.ano }}{% endif %}{% if filtros.classe %}&classe={{ filtros.classe }}{% endif %}{% if filtros.busca %}&busca={{ filtros.busca }}{% endif %}{% if filtros.tipo %}&tipo={{ filtros.tipo|urlencode }}{% endif %}"
+         style="font-family:var(--mono); font-size:10px; text-decoration:none;
+                padding:3px 8px; border-radius:4px;
+                {% if filtros.origem == v %}background:var(--t-ink); color:var(--t-surface);{% else %}background:var(--t-surface-2); color:var(--t-ink-2); border:1px solid var(--t-rule);{% endif %}">
+        {{ label }}
+      </a>
+    {% endfor %}
+
+    {% if filtros.classe or filtros.q or filtros.ano or filtros.origem or filtros.busca or filtros.tipo %}
       <a href="?" style="font-family:var(--mono); font-size:10px; color:var(--t-ink-3); text-decoration:none; padding:3px 8px;">
         × limpar
       </a>
@@ -189,13 +209,13 @@
   {% if page.has_other_pages %}
     <div style="display:flex; justify-content:center; gap:8px; align-items:center;">
       {% if page.has_previous %}
-        <a class="t-btn t-btn-ghost" href="?page={{ page.previous_page_number }}&q={{ filtros.q|urlencode }}&ano={{ filtros.ano }}&classe={{ filtros.classe }}&busca={{ filtros.busca }}&tipo={{ filtros.tipo|urlencode }}">← anterior</a>
+        <a class="t-btn t-btn-ghost" href="?page={{ page.previous_page_number }}&q={{ filtros.q|urlencode }}&ano={{ filtros.ano }}&classe={{ filtros.classe }}&origem={{ filtros.origem }}&busca={{ filtros.busca }}&tipo={{ filtros.tipo|urlencode }}">← anterior</a>
       {% endif %}
       <span class="t-mono" style="font-size:11px; color:var(--t-ink-3);">
         página {{ page.number }} / {{ page.paginator.num_pages }}
       </span>
       {% if page.has_next %}
-        <a class="t-btn t-btn-ghost" href="?page={{ page.next_page_number }}&q={{ filtros.q|urlencode }}&ano={{ filtros.ano }}&classe={{ filtros.classe }}&busca={{ filtros.busca }}&tipo={{ filtros.tipo|urlencode }}">próxima →</a>
+        <a class="t-btn t-btn-ghost" href="?page={{ page.next_page_number }}&q={{ filtros.q|urlencode }}&ano={{ filtros.ano }}&classe={{ filtros.classe }}&origem={{ filtros.origem }}&busca={{ filtros.busca }}&tipo={{ filtros.tipo|urlencode }}">próxima →</a>
       {% endif %}
     </div>
   {% endif %}

@@ -16,7 +16,7 @@ from .forms import ReviewForm
 from .models import Review
 from .queries import fila_pendentes_qs
 
-_FILTROS_LISTA = ("ano", "q", "classe", "busca", "tipo")
+_FILTROS_LISTA = ("ano", "q", "classe", "busca", "tipo", "origem")
 
 
 @login_required

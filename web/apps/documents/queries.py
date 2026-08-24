@@ -11,7 +11,7 @@ from .models import Classification, Document
 
 
 def documentos_filtrados_qs(filtros: dict) -> QuerySet[Document]:
-    """filtros: {"ano", "q", "classe", "busca", "tipo"} (strings, como vem de request.GET)."""
+    """filtros: {"ano", "q", "classe", "busca", "tipo", "origem"} (strings, como vem de request.GET)."""
     ultima_classe = (
         Classification.objects
         .filter(document=OuterRef("pk"))
@@ -50,6 +50,7 @@ def documentos_filtrados_qs(filtros: dict) -> QuerySet[Document]:
     classe = (filtros.get("classe") or "").strip()
     busca = (filtros.get("busca") or "").strip()
     tipo = (filtros.get("tipo") or "").strip()
+    origem = (filtros.get("origem") or "").strip()
 
     if ano.isdigit():
         qs = qs.filter(ano=int(ano))
@@ -64,6 +65,10 @@ def documentos_filtrados_qs(filtros: dict) -> QuerySet[Document]:
         qs = qs.filter(ultimo_tipo__icontains=tipo)
     if busca.isdigit():
         qs = qs.filter(classificacoes__search_job_id=int(busca)).distinct()
+    if origem == "ia":
+        qs = qs.filter(ultima_review__isnull=True, ultima_classe__isnull=False)
+    elif origem == "hum":
+        qs = qs.filter(ultima_review__isnull=False)
 
     return qs
 

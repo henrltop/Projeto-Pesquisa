@@ -35,7 +35,8 @@ def document_list(request):
     classe = request.GET.get("classe", "").strip()
     busca = request.GET.get("busca", "").strip()
     tipo = request.GET.get("tipo", "").strip()
-    filtros = {"ano": ano, "q": termo, "classe": classe, "busca": busca, "tipo": tipo}
+    origem = request.GET.get("origem", "").strip()
+    filtros = {"ano": ano, "q": termo, "classe": classe, "busca": busca, "tipo": tipo, "origem": origem}
 
     qs = documentos_filtrados_qs(filtros)
 
@@ -74,6 +75,7 @@ def document_list(request):
             # sequencialmente pela mesma lista filtrada (ver apps.reviews.views.review_document).
             "querystring_atual": urlencode({k: v for k, v in filtros.items() if v}),
             "classes": Classification.Classificacao.choices,
+            "origens": (("ia", "IA"), ("hum", "HUM")),
             "buscas": buscas,
             "busca_obj": busca_obj,
             "tipos": tipos,
