@@ -1,0 +1,23 @@
+{# Django nao tem handler401 nativo — nenhuma view do projeto devolve 401 hoje. Este
+   template fica pronto para quando alguma view precisar renderizar isso explicitamente
+   (ex.: render(request, "401.html", status=401)). #}
+{% extends "base.html" %}
+{% block title %}Autenticação necessária - IOMAT{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block topbar %}{% endblock %}
+{% block shell_extra_class %} app-shell--no-sidebar app-shell--no-topbar{% endblock %}
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:center; min-height:60vh;">
+  <div class="t-card" style="max-width:440px; text-align:center; padding:40px 32px;">
+    <p class="t-mono" style="font-size:40px; font-weight:600; color:var(--t-ink-3); margin:0;">401</p>
+    <h1 style="font-size:18px; font-weight:600; margin:12px 0 6px;">Autenticação necessária</h1>
+    <p style="font-size:13px; color:var(--t-ink-2); margin:0 0 20px; line-height:1.6;">
+      Você precisa entrar na sua conta para acessar esse recurso.
+    </p>
+    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <a class="t-btn t-btn-primary" href="{% url 'accounts:login' %}">Entrar</a>
+      <a class="t-btn t-btn-ghost" href="/">Página inicial</a>
+    </div>
+  </div>
+</div>
+{% endblock %}

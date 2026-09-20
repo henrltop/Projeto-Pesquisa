@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Requisição inválida - IOMAT{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block topbar %}{% endblock %}
+{% block shell_extra_class %} app-shell--no-sidebar app-shell--no-topbar{% endblock %}
+{% block content %}
+<div style="display:flex; align-items:center; justify-content:center; min-height:60vh;">
+  <div class="t-card" style="max-width:440px; text-align:center; padding:40px 32px;">
+    <p class="t-mono" style="font-size:40px; font-weight:600; color:var(--t-ink-3); margin:0;">400</p>
+    <h1 style="font-size:18px; font-weight:600; margin:12px 0 6px;">Requisição inválida</h1>
+    <p style="font-size:13px; color:var(--t-ink-2); margin:0 0 20px; line-height:1.6;">
+      O pedido não pôde ser entendido pelo servidor.
+    </p>
+    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      {% if user.is_authenticated %}
+        <a class="t-btn t-btn-primary" href="{% url 'dashboard:home' %}">Ir para o painel</a>
+      {% else %}
+        <a class="t-btn t-btn-primary" href="/">Página inicial</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}
