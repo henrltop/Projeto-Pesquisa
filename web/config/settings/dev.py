@@ -2,7 +2,10 @@ import os
 
 from .base import *  # noqa: F401,F403
 
-DEBUG = True
+# Permite ligar DEBUG=False sob demanda (DEBUG=False python manage.py runserver) para
+# testar localmente as paginas tematizadas de erro (400/401/403/404/405/500), que o Django
+# so usa quando DEBUG e False — com DEBUG=True ele sempre mostra a propria tela de depuracao.
+DEBUG = os.environ.get("DEBUG", "True") != "False"
 ALLOWED_HOSTS = ["*"]
 
 # SQLite para desenvolvimento rapido sem dependencia de Postgres.
