@@ -132,5 +132,95 @@
       {% endif %}
     </div>
   </div>
+
+  {# ---- Gastos com IA (classificacao + extracao de metadados) ---- #}
+  <div style="display:flex; flex-direction:column; gap:16px;">
+    <h2 style="font-size:15px; font-weight:600; color:var(--t-ink); margin:0;">Gastos com IA</h2>
+
+    <div class="kpi-row" style="grid-template-columns:repeat(4, 1fr);">
+      <div class="kpi-cell">
+        <div class="kpi-label">Gasto total estimado</div>
+        <div class="kpi-value">US$ {{ gasto_total|floatformat:4 }}</div>
+        <div class="kpi-sub">classificação + metadados</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Gasto com classificação</div>
+        <div class="kpi-value">US$ {{ gasto_classificacao|floatformat:4 }}</div>
+        <div class="kpi-sub">{{ tokens_class_in }} + {{ tokens_class_out }} tokens</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Gasto com metadados</div>
+        <div class="kpi-value">US$ {{ gasto_metadados|floatformat:4 }}</div>
+        <div class="kpi-sub">{{ tokens_metadados_in }} + {{ tokens_metadados_out }} tokens</div>
+      </div>
+      <div class="kpi-cell">
+        <div class="kpi-label">Custo médio por busca</div>
+        <div class="kpi-value">
+          {% if custo_medio_busca %}US$ {{ custo_medio_busca|floatformat:4 }}{% else %}—{% endif %}
+        </div>
+        <div class="kpi-sub">{{ buscas_com_custo }} de {{ total_buscas }} com custo rastreado</div>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); gap:16px;">
+
+      {# ---- Evolucao mensal ---- #}
+      <div class="t-card" style="padding:0; overflow:hidden;">
+        <div style="padding:12px 14px; border-bottom:1px solid var(--t-rule);">
+          <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+                                    color:var(--t-ink-3); margin:0;">Evolução mensal (buscas com custo rastreado)</p>
+        </div>
+        {% if gasto_por_mes %}
+          <table class="t-table">
+            <thead>
+              <tr><th>Mês</th><th class="num">Buscas</th><th class="num">Gasto</th><th class="num">Acumulado</th></tr>
+            </thead>
+            <tbody>
+              {% for m in gasto_por_mes %}
+                <tr>
+                  <td class="t-mono" style="font-size:11px;">{{ m.mes|date:"Y-m" }}</td>
+                  <td class="num t-mono" style="font-size:11px;">{{ m.buscas }}</td>
+                  <td class="num t-mono" style="font-size:11px;">US$ {{ m.gasto|floatformat:4 }}</td>
+                  <td class="num t-mono" style="font-size:11px; color:var(--t-ink-3);">US$ {{ m.acumulado|floatformat:4 }}</td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        {% else %}
+          <div style="padding:24px; text-align:center; font-size:12px; color:var(--t-ink-3);">
+            Nenhuma busca com custo rastreado ainda.
+          </div>
+        {% endif %}
+      </div>
+
+      {# ---- Gasto por modelo de IA ---- #}
+      <div class="t-card">
+        <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+                                  color:var(--t-ink-3); margin:0 0 12px;">Tokens por modelo de IA (classificação)</p>
+        {% if gasto_por_modelo %}
+          <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px;">
+            {% for m in gasto_por_modelo %}
+              <li style="display:flex; justify-content:space-between; align-items:center; gap:8px;
+                         padding:6px 0; border-bottom:1px solid var(--t-rule);">
+                <span style="font-size:12px; color:var(--t-ink-2);">{{ m.modelo_ia }}</span>
+                <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">
+                  {{ m.docs }} doc{{ m.docs|pluralize }} · {{ m.tin }}+{{ m.tout }} tok
+                </span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p style="font-size:12px; color:var(--t-ink-3); margin:0;">Aguardando dados classificados.</p>
+        {% endif %}
+        {% if buscas_sem_custo %}
+          <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:12px 0 0; padding-top:10px;
+                                    border-top:1px solid var(--t-rule);">
+            + {{ buscas_sem_custo }} busca{{ buscas_sem_custo|pluralize }} via OpenWebUI/institucional
+            (sem custo em USD rastreado)
+          </p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
 </div>
 {% endblock %}
