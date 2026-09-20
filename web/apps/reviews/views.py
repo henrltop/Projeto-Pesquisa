@@ -7,6 +7,7 @@ from django.urls import reverse
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from apps.core.dispatcher import dispatch_gerar_metadados
 from apps.documents.forms import metadata_panel_context
 from apps.documents.models import Classification, Document
 from apps.documents.queries import vizinhos_na_lista
@@ -61,6 +62,11 @@ def review_document(request, document_id: int):
             review.revisor = request.user
             review.save()
             messages.success(request, f"Documento marcado como {review.get_decisao_display().lower()}.")
+            # Documento entrou no corpus da pesquisa agora: dispara a geracao de metadados em
+            # background (nao trava o redirect com uma chamada de IA). Idempotente do lado da
+            # task — nao reprocessa se o documento ja tiver DocumentMetadata.
+            if review.eh_relevante and getattr(doc, "metadata", None) is None:
+                dispatch_gerar_metadados(doc.pk, request.user.pk)
             # Documento relevante: fica na mesma pagina em vez de avancar sozinho, pra dar
             # tempo de gerar/copiar os dados da planilha (painel de metadados) antes de seguir.
             if review.eh_relevante:
