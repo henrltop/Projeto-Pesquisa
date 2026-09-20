@@ -4,6 +4,9 @@ foi marcado como relevante na revisao humana (ver documents/detail.html e review
 que incluem este partial num t-card proprio, separado do card de revisao humana). Salva/gera
 via HTMX, substituindo a si mesmo (#metadata-panel) — inclui o botao "Copiar Informacoes" para
 que ele sempre reflita o dado mais recente apos gerar/salvar.
+oculta_citacao: opcional — esconde o botao "Copiar citação (ABNT)" daqui, para paginas que ja
+o mostram em outro lugar (documents/detail.html o coloca no cabecalho, ao lado de "Ver no
+IOMAT"). reviews/review.html nao passa essa flag, entao continua mostrando aqui.
 Contexto: ver apps.documents.forms.metadata_panel_context.
 {% endcomment %}
 <div id="metadata-panel">
@@ -114,6 +117,14 @@ Contexto: ver apps.documents.forms.metadata_panel_context.
             style="margin-top:10px; font-size:11px; padding:7px 14px;"
             onclick="window.IOMAT.copiarInformacoesDocumento(this)">
       Copiar Informações
+    </button>
+  {% endif %}
+  {% if citacao_abnt and not oculta_citacao %}
+    {{ citacao_abnt|json_script:"citacao-abnt" }}
+    <button type="button" id="btn-copiar-citacao" class="t-btn t-btn-ghost"
+            style="margin-top:10px; margin-left:8px; font-size:11px; padding:7px 14px;"
+            onclick="window.IOMAT.copiarCitacaoDocumento(this)">
+      Copiar citação (ABNT)
     </button>
   {% endif %}
 </div>

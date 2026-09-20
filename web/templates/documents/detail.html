@@ -24,6 +24,17 @@
           Ver no IOMAT
         </a>
       {% endif %}
+      {% if citacao_abnt %}
+        {{ citacao_abnt|json_script:"citacao-abnt" }}
+        <button type="button" id="btn-copiar-citacao"
+                style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600;
+                       padding:8px 16px; border-radius:var(--radius-md); cursor:pointer;
+                       color:#fff; background:var(--t-accent); border:1px solid var(--t-accent);"
+                onclick="window.IOMAT.copiarCitacaoDocumento(this)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <span>Copiar citação (ABNT)</span>
+        </button>
+      {% endif %}
       {% if doc.caminho_pdf %}
         <a class="t-btn t-btn-ghost" target="_blank" href="{% url 'documents:pagina_pdf' doc.id doc.pagina %}">PDF em nova aba</a>
       {% endif %}
@@ -148,7 +159,7 @@
 
       {% if existente.eh_relevante %}
         <div class="t-card" style="padding:14px;">
-          {% include "_partials/_metadata_panel.html" %}
+          {% include "_partials/_metadata_panel.html" with oculta_citacao=True %}
         </div>
       {% endif %}
     </div>

@@ -1,6 +1,8 @@
+from datetime import date
+
 from django import forms
 
-from apps.documents.templatetags.documents_extras import data_br
+from apps.documents.templatetags.documents_extras import data_abnt, data_br, mes_abnt
 
 from .models import DocumentMetadata
 
@@ -98,7 +100,65 @@ def metadata_panel_context(doc, *, form=None, request=None):
         "metadata": metadata,
         "metadata_form": form,
         "dados_exportacao": _dados_exportacao(doc, metadata, request=request),
+        "citacao_abnt": _citacao_abnt(doc, metadata, request=request),
     }
+
+
+def _identificacao_ato(metadata) -> str:
+    """Numero/tipo do ato para a citacao ABNT.
+
+    numero_identificacao ja vem, em boa parte dos documentos reais, com a data de emissao
+    embutida (ex.: "Portaria nº 210 de 07 de dezembro de 2004"); em outros vem so o numero,
+    com data_emissao separado (ex.: "Decreto nº 5.050"). Por isso so somamos data_emissao
+    quando cai no fallback de tipo_ato (sem numero_identificacao) — nunca depois de um
+    numero_identificacao ja preenchido, para nao duplicar a data.
+    """
+    numero = (metadata.numero_identificacao if metadata else "").strip()
+    if numero:
+        return numero
+    tipo = (metadata.tipo_ato if metadata else "").strip()
+    data_emissao = (metadata.data_emissao if metadata else "").strip()
+    if tipo and data_emissao:
+        return f"{tipo}, de {data_emissao}"
+    return tipo
+
+
+def _juntar_frases(*partes: str) -> str:
+    """Junta frases com '. ', sem duplicar o ponto final quando a frase ja termina em um
+    (comum em 'ementa', copiada/redigida com pontuacao propria). Sempre fecha com um unico
+    ponto no final.
+    """
+    limpas = [p.strip().rstrip(".").strip() for p in partes if p and p.strip()]
+    if not limpas:
+        return ""
+    return ". ".join(limpas) + "."
+
+
+def _citacao_abnt(doc, metadata, *, request=None) -> "str | None":
+    """Citacao no padrao ABNT (NBR 6023) para atos legislativos, para citar o documento em
+    trabalhos academicos — distinta de dados_exportacao (planilha de pesquisa). Mesmo
+    criterio de acesso do botao 'Copiar Informacoes': None se o documento nao foi aprovado
+    na revisao humana (Review.eh_relevante).
+    """
+    review = doc.review_final
+    if not (review and review.eh_relevante):
+        return None
+
+    ente = (metadata.ente_emissor if metadata else "").strip()
+    identificacao = _identificacao_ato(metadata)
+    ementa = (metadata.ementa if metadata else "").strip()
+
+    veiculo = ", ".join(p for p in ("Diário Oficial do Estado de Mato Grosso (IOMAT)", doc.nome_edicao) if p)
+    publicacao = ", ".join(p for p in (veiculo, data_abnt(doc.data_pub)) if p)
+    if doc.pagina:
+        publicacao = f"{publicacao}, p. {doc.pagina}" if publicacao else f"p. {doc.pagina}"
+
+    corpo = _juntar_frases(ente, identificacao, ementa, publicacao)
+
+    link = request.build_absolute_uri(doc.get_absolute_url()) if request else doc.get_absolute_url()
+    hoje = date.today()
+    acesso = mes_abnt(hoje.day, hoje.month, hoje.year)
+    return f"{corpo} Disponível em: {link}. Acesso em: {acesso}."
 
 
 def dados_exportacao(doc, *, request=None):
