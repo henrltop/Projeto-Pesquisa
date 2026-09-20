@@ -90,17 +90,39 @@ def _dados_exportacao(doc, metadata, *, request=None):
     ]
 
 
+_LIMITE_TENTATIVAS_METADADOS = 10  # 10 x 2s = 20s de polling antes de desistir e mostrar o botao manual
+
+
 def metadata_panel_context(doc, *, form=None, request=None):
-    """Contexto do painel de metadados (usado no detalhe, na fila de revisao e nas respostas HTMX)."""
+    """Contexto do painel de metadados (usado no detalhe, na fila de revisao e nas respostas HTMX).
+
+    aguardando_metadados/proxima_tentativa: controlam o polling HTMX do painel enquanto a
+    geracao automatica dispara na aprovacao (apps.reviews.views.review_document ->
+    apps.core.dispatcher.dispatch_gerar_metadados) ainda nao terminou. tentativas vem do
+    querystring de cada poll (ver apps.documents.views.metadata_panel); comeca em 0 no
+    primeiro carregamento da pagina, que nao tem esse parametro. Depois do limite, desiste
+    de pollar e volta a mostrar o botao manual "Gerar dados com IA" (cobre o caso de o
+    revisor nao ter chave de IA configurada, onde a task nunca vai gerar nada).
+    """
     metadata = getattr(doc, "metadata", None)
     if form is None:
         form = DocumentMetadataForm(instance=metadata)
+
+    review = doc.review_final
+    eh_relevante = bool(review and review.eh_relevante)
+    tentativas = 0
+    if request is not None:
+        bruto = request.GET.get("tentativas", "0")
+        tentativas = int(bruto) if bruto.isdigit() else 0
+
     return {
         "doc": doc,
         "metadata": metadata,
         "metadata_form": form,
         "dados_exportacao": _dados_exportacao(doc, metadata, request=request),
         "citacao_abnt": _citacao_abnt(doc, metadata, request=request),
+        "aguardando_metadados": metadata is None and eh_relevante and tentativas < _LIMITE_TENTATIVAS_METADADOS,
+        "proxima_tentativa": tentativas + 1,
     }
 
 

@@ -262,6 +262,16 @@ def _extrair_e_gravar_metadados(doc: Document, profile) -> None:
 
 
 @login_required
+def metadata_panel(request, pk: int):
+    """Re-renderiza so o painel de metadados (GET), para o polling HTMX enquanto a task de
+    background gera os dados apos uma aprovacao (ver apps.reviews.views.review_document e
+    apps.documents.forms.metadata_panel_context, que decide quando parar de pollar).
+    """
+    doc = get_object_or_404(Document, pk=pk)
+    return render(request, "_partials/_metadata_panel.html", metadata_panel_context(doc, request=request))
+
+
+@login_required
 @require_http_methods(["POST"])
 def gerar_metadados(request, pk: int):
     """Chama a IA para preencher DocumentMetadata a partir do texto do ato (sob demanda)."""

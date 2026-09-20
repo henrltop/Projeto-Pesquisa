@@ -4,9 +4,13 @@ foi marcado como relevante na revisao humana (ver documents/detail.html e review
 que incluem este partial num t-card proprio, separado do card de revisao humana). Salva/gera
 via HTMX, substituindo a si mesmo (#metadata-panel) — inclui o botao "Copiar Informacoes" para
 que ele sempre reflita o dado mais recente apos gerar/salvar.
-oculta_citacao: opcional — esconde o botao "Copiar citação (ABNT)" daqui, para paginas que ja
-o mostram em outro lugar (documents/detail.html o coloca no cabecalho, ao lado de "Ver no
-IOMAT"). reviews/review.html nao passa essa flag, entao continua mostrando aqui.
+NAO inclui o botao "Copiar citação (ABNT)" — ele mora em outro lugar em cada pagina que usa
+este partial (documents/detail.html o coloca no cabecalho; reviews/review.html o coloca
+dentro do proprio _pdf_marker.html, via mostrar_link_iomat). Ele ja tentou morar aqui dentro
+tambem, escondido por uma flag `oculta_citacao`, mas as views de gerar/salvar metadados
+(apps.documents.views.gerar_metadados/salvar_metadados) re-renderizam so este partial via
+HTMX sem passar essa flag — cada uma delas precisaria repeti-la, e uma esquecida bastava
+para duplicar o botao. Nao repetir esse padrao.
 Contexto: ver apps.documents.forms.metadata_panel_context.
 {% endcomment %}
 <div id="metadata-panel">
@@ -28,13 +32,20 @@ Contexto: ver apps.documents.forms.metadata_panel_context.
   </p>
 
   {% if not metadata %}
-    <button type="button" class="t-btn t-btn-ai" style="font-size:11px; padding:7px 14px;"
-            hx-post="{% url 'documents:gerar_metadados' doc.id %}"
-            hx-target="#metadata-panel" hx-swap="outerHTML" hx-indicator="#metadata-loading">
-      Gerar dados com IA
-    </button>
-    <span id="metadata-loading" class="htmx-indicator t-mono"
-          style="font-size:10px; color:var(--t-ink-3); margin-left:8px;">gerando…</span>
+    {% if aguardando_metadados %}
+      <div hx-get="{% url 'documents:metadata_panel' doc.id %}?tentativas={{ proxima_tentativa }}"
+           hx-trigger="load delay:2s" hx-target="#metadata-panel" hx-swap="outerHTML">
+        {% include "_partials/_status_pill.html" with state="running" label="Gerando metadados com IA…" %}
+      </div>
+    {% else %}
+      <button type="button" class="t-btn t-btn-ai" style="font-size:11px; padding:7px 14px;"
+              hx-post="{% url 'documents:gerar_metadados' doc.id %}"
+              hx-target="#metadata-panel" hx-swap="outerHTML" hx-indicator="#metadata-loading">
+        Gerar dados com IA
+      </button>
+      <span id="metadata-loading" class="htmx-indicator t-mono"
+            style="font-size:10px; color:var(--t-ink-3); margin-left:8px;">gerando…</span>
+    {% endif %}
   {% else %}
     <form hx-post="{% url 'documents:salvar_metadados' doc.id %}"
           hx-target="#metadata-panel" hx-swap="outerHTML"
@@ -117,14 +128,6 @@ Contexto: ver apps.documents.forms.metadata_panel_context.
             style="margin-top:10px; font-size:11px; padding:7px 14px;"
             onclick="window.IOMAT.copiarInformacoesDocumento(this)">
       Copiar Informações
-    </button>
-  {% endif %}
-  {% if citacao_abnt and not oculta_citacao %}
-    {{ citacao_abnt|json_script:"citacao-abnt" }}
-    <button type="button" id="btn-copiar-citacao" class="t-btn t-btn-ghost"
-            style="margin-top:10px; margin-left:8px; font-size:11px; padding:7px 14px;"
-            onclick="window.IOMAT.copiarCitacaoDocumento(this)">
-      Copiar citação (ABNT)
     </button>
   {% endif %}
 </div>
