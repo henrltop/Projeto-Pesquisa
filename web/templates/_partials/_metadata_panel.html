@@ -36,6 +36,15 @@ Contexto: ver apps.documents.forms.metadata_panel_context.
       <div hx-get="{% url 'documents:metadata_panel' doc.id %}?tentativas={{ proxima_tentativa }}"
            hx-trigger="load delay:2s" hx-target="#metadata-panel" hx-swap="outerHTML">
         {% include "_partials/_status_pill.html" with state="running" label="Gerando metadados com IA…" %}
+        {% if busca_em_andamento %}
+          <p class="t-mono" style="font-size:10px; color:var(--t-warn); margin:8px 0 0; padding:8px 10px;
+                                    background:color-mix(in oklab, var(--t-warn) 10%, var(--t-surface));
+                                    border:1px solid color-mix(in oklab, var(--t-warn) 40%, var(--t-rule));
+                                    border-radius:4px;">
+            Há uma busca em andamento agora — a geração de metadados (e a publicação deste
+            documento) pode demorar alguns instantes.
+          </p>
+        {% endif %}
       </div>
     {% else %}
       <button type="button" class="t-btn t-btn-ai" style="font-size:11px; padding:7px 14px;"

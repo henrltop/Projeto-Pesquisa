@@ -3,6 +3,7 @@ from datetime import date
 from django import forms
 
 from apps.documents.templatetags.documents_extras import data_abnt, data_br, mes_abnt
+from apps.searches.models import SearchJob
 
 from .models import DocumentMetadata
 
@@ -114,6 +115,14 @@ def metadata_panel_context(doc, *, form=None, request=None):
     if request is not None:
         bruto = request.GET.get("tentativas", "0")
         tentativas = int(bruto) if bruto.isdigit() else 0
+    aguardando_metadados = metadata is None and eh_relevante and tentativas < _LIMITE_TENTATIVAS_METADADOS
+
+    # Aviso: a geracao roda no mesmo worker Celery do pipeline de busca (concurrency=1, ver
+    # deploy/celery-iomat.service) — se uma busca grande estiver rodando, a tarefa desta
+    # aprovacao fica na fila atras dela. So vale computar enquanto a pill de espera aparece.
+    busca_em_andamento = aguardando_metadados and SearchJob.objects.filter(
+        status__in=(SearchJob.Status.PENDENTE, SearchJob.Status.EXTRAINDO, SearchJob.Status.CLASSIFICANDO),
+    ).exists()
 
     return {
         "doc": doc,
@@ -121,8 +130,9 @@ def metadata_panel_context(doc, *, form=None, request=None):
         "metadata_form": form,
         "dados_exportacao": _dados_exportacao(doc, metadata, request=request),
         "citacao_abnt": _citacao_abnt(doc, metadata, request=request),
-        "aguardando_metadados": metadata is None and eh_relevante and tentativas < _LIMITE_TENTATIVAS_METADADOS,
+        "aguardando_metadados": aguardando_metadados,
         "proxima_tentativa": tentativas + 1,
+        "busca_em_andamento": busca_em_andamento,
     }
 
 
