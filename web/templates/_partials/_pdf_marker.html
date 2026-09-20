@@ -6,9 +6,11 @@ Uso:
   {% include "_partials/_pdf_marker.html" %}
   {% include "_partials/_pdf_marker.html" with mostrar_link_iomat=True %}
 Requer no contexto: doc, paginas_ato (lista), termo_buscado (str).
-mostrar_link_iomat: opcional — mostra um botão verde "Ver no IOMAT" junto dos outros botões
-(usado em reviews/review.html, que não tem outro link pro IOMAT na página; documents/detail.html
-já tem o seu próprio botão "Ver no IOMAT" no cabeçalho, então não passa essa flag).
+mostrar_link_iomat: opcional — mostra o botão verde "Ver no IOMAT" e (quando citacao_abnt
+existir no contexto) o botão azul "Copiar citação (ABNT)" junto dos outros botões (usado em
+reviews/review.html, que não tem cabeçalho próprio pra esses botões; documents/detail.html
+já tem os dois no seu cabeçalho — ver _metadata_panel.html/oculta_citacao —, então não passa
+essa flag).
 {% endcomment %}
 <div class="t-card" style="padding:14px;"
      id="pdf-card"
@@ -41,6 +43,18 @@ já tem o seu próprio botão "Ver no IOMAT" no cabeçalho, então não passa es
         <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
         Ver no IOMAT
       </a>
+    {% endif %}
+    {% if mostrar_link_iomat and citacao_abnt %}
+      {{ citacao_abnt|json_script:"citacao-abnt" }}
+      <button type="button" id="btn-copiar-citacao"
+              onclick="window.IOMAT.copiarCitacaoDocumento(this)"
+              style="display:inline-flex; align-items:center; gap:5px; font-size:11px; padding:4px 10px;
+                     border-radius:var(--radius-sm); cursor:pointer;
+                     color:var(--t-accent); background:color-mix(in oklab, var(--t-accent) 10%, var(--t-surface));
+                     border:1px solid color-mix(in oklab, var(--t-accent) 40%, var(--t-rule));">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+        <span>Copiar citação (ABNT)</span>
+      </button>
     {% endif %}
   </div>
 
