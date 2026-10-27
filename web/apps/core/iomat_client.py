@@ -1,6 +1,7 @@
 """Cliente HTTP para a API publica do IOMAT (transparencia). Esqueleto para Fase B."""
 from __future__ import annotations
 
+import logging
 import os
 import time
 import urllib.parse
@@ -8,6 +9,8 @@ from dataclasses import dataclass
 from typing import Iterable, Iterator
 
 import requests
+
+logger = logging.getLogger(__name__)
 
 BASE_BUSCA = "https://api.iomat.mt.gov.br/busca/v1/buscas"
 BASE_PDF = "https://api.iomat.mt.gov.br/transparencia/v1/diarios"
@@ -69,8 +72,12 @@ def buscar_por_ano(termo: str, ano: int, exata: bool = True, max_paginas: int = 
     vistos: set[str] = set()
     repeticoes = 0
 
-    for pagina in range(1, total_paginas + 1):
-        resp = _request_json(BASE_BUSCA, {"q": termo_api, "y": ano, "page": pagina})
+    # A API pagina pelo parametro "pagina" (portugues), em BASE 0: pagina=0 sao os 10
+    # primeiros, pagina=1 os 10 seguintes. Ela IGNORA "page" e devolve sempre os 10
+    # primeiros — usar "page" limitava cada ano a 10 documentos, em silencio (o laco
+    # parava por repeticao). Comecar em 1 com "pagina" pularia os 10 primeiros.
+    for pagina in range(total_paginas):
+        resp = _request_json(BASE_BUSCA, {"q": termo_api, "y": ano, "pagina": pagina})
         docs = (resp.get("data", [{}])[0] if "data" in resp else resp).get("hits", {}).get("hits", [])
         if not docs:
             break
@@ -104,8 +111,19 @@ def buscar_por_ano(termo: str, ano: int, exata: bool = True, max_paginas: int = 
 
         repeticoes = repeticoes + 1 if novos == 0 else 0
         if repeticoes >= 3:
+            logger.warning(
+                "IOMAT: paginacao parou por repeticao em %s/'%s' na pagina %s (%s de %s).",
+                ano, termo, pagina, len(vistos), total,
+            )
             break
         time.sleep(0.5)
+
+    # Nunca mais truncar em silencio: se vier menos do que a API anunciou, fica no log.
+    if len(vistos) < total:
+        logger.warning(
+            "IOMAT: %s/'%s' retornou %s de %s documentos anunciados.",
+            ano, termo, len(vistos), total,
+        )
 
 
 def baixar_pdf(tipo_edicao: int, edicao_id: str, pagina: int, destino: str) -> bool:
