@@ -1,23 +1,37 @@
 {% extends "base.html" %}
-{% block title %}Planilha da Busca #{{ busca.id }} - IOMAT{% endblock %}
+{% block title %}Planilha {% if varias_buscas %}das Buscas{% else %}da Busca{% endif %}{% for b in buscas %} #{{ b.id }}{% endfor %} - IOMAT{% endblock %}
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:16px;">
 
   <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:12px; flex-wrap:wrap;">
     <div>
-      <h1 style="font-size:20px; font-weight:600; margin:0;">Planilha da Busca #{{ busca.id }}</h1>
-      <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
-        {{ busca.termo }} · {{ busca.ano_inicio }}–{{ busca.ano_fim }}
-      </p>
+      <h1 style="font-size:20px; font-weight:600; margin:0;">
+        Planilha {% if varias_buscas %}das Buscas{% else %}da Busca{% endif %}
+        {% for b in buscas %}#{{ b.id }}{% if not forloop.last %}{% if forloop.revcounter == 2 %} e {% else %}, {% endif %}{% endif %}{% endfor %}
+      </h1>
+      {% for b in buscas %}
+        <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
+          {% if varias_buscas %}#{{ b.id }} · {% endif %}{{ b.termo }} · {{ b.ano_inicio }}–{{ b.ano_fim }}
+        </p>
+      {% endfor %}
     </div>
-    <a class="t-btn t-btn-ghost" style="font-size:11px;"
-       href="{% url 'documents:list' %}?busca={{ busca.id }}">← voltar aos documentos</a>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <a class="t-btn t-btn-ghost" style="font-size:11px;"
+         href="{% url 'documents:exportar' %}?{% for b in buscas %}marcar={{ b.id }}{% if not forloop.last %}&amp;{% endif %}{% endfor %}">
+        {% if varias_buscas %}alterar buscas{% else %}+ adicionar outras buscas{% endif %}
+      </a>
+      {% if not varias_buscas %}
+        <a class="t-btn t-btn-ghost" style="font-size:11px;"
+           href="{% url 'documents:list' %}?busca={{ buscas.0.id }}">← voltar aos documentos</a>
+      {% endif %}
+    </div>
   </div>
 
   {% if total %}
     <p style="font-size:12px; color:var(--t-ink-2); margin:0;">
       <strong>{{ total }}</strong> documento{{ total|pluralize }} aprovado{{ total|pluralize }} na
-      revisão humana nesta busca. As informações necessárias de cada um são extraídas por IA e
+      revisão humana {% if varias_buscas %}nestas buscas (sem repetir quem está em mais de uma){% else %}nesta busca{% endif %}.
+      As informações necessárias de cada um são extraídas por IA e
       entregues num arquivo <span class="t-mono">.csv</span> com as {{ colunas }} colunas da
       planilha de pesquisa — uma linha por documento — e num arquivo
       <span class="t-mono">.docx</span> com uma ficha por página para a diagramação do livro.
@@ -31,7 +45,7 @@
     </p>
   {% else %}
     <div class="t-card" style="padding:16px;">
-      <p style="font-size:13px; margin:0 0 6px;">Nenhum documento aprovado nesta busca ainda.</p>
+      <p style="font-size:13px; margin:0 0 6px;">Nenhum documento aprovado {% if varias_buscas %}nestas buscas{% else %}nesta busca{% endif %} ainda.</p>
       <p style="font-size:11px; color:var(--t-ink-3); margin:0;">
         A planilha usa apenas documentos marcados como <strong>Super relevante</strong>,
         <strong>Aprovado</strong> ou <strong>Aprovado com ressalva</strong> na revisão humana.

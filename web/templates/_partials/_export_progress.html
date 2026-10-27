@@ -1,5 +1,5 @@
 {% comment %}
-Painel de progresso da exportacao por busca. Enquanto sobrar documento pendente, este bloco
+Painel de progresso da exportacao de uma ou mais buscas. Enquanto sobrar documento pendente, este bloco
 se redispara sozinho (hx-trigger="load") contra documents:exportar_gerar, que gera UM
 documento por requisicao — assim nenhuma requisicao carrega N chamadas de IA e estoura o
 timeout do Gunicorn. O token CSRF vem do hook global em static/js/iomat.js.
@@ -23,7 +23,7 @@ Contexto: apps.documents.views._estado_exportacao.
   {% endif %}
 
   {% if proximo %}
-    <div hx-post="{% url 'documents:exportar_gerar' %}?busca={{ busca.id }}"
+    <div hx-post="{% url 'documents:exportar_gerar' %}?{{ query_buscas }}"
          hx-target="#export-progress" hx-swap="outerHTML" hx-trigger="load delay:150ms"
          style="display:flex; align-items:center; gap:8px;">
       <span class="export-dot"></span>
@@ -37,11 +37,11 @@ Contexto: apps.documents.views._estado_exportacao.
     </p>
   {% else %}
     <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-      <a class="t-btn t-btn-ok" href="{% url 'documents:exportar_csv' %}?busca={{ busca.id }}">
+      <a class="t-btn t-btn-ok" href="{% url 'documents:exportar_csv' %}?{{ query_buscas }}">
         Baixar planilha (.csv)
       </a>
       {% if fichas %}
-        <a class="t-btn t-btn-secondary" href="{% url 'documents:exportar_fichas' %}?busca={{ busca.id }}">
+        <a class="t-btn t-btn-secondary" href="{% url 'documents:exportar_fichas' %}?{{ query_buscas }}">
           Baixar fichas (.docx)
         </a>
       {% endif %}
@@ -60,6 +60,25 @@ Contexto: apps.documents.views._estado_exportacao.
         {{ falhas }} documento{{ falhas|pluralize }} falhou na geração e sai com as colunas de
         metadados vazias. Recarregue a página para tentar de novo só esse{{ falhas|pluralize }}.
       </p>
+    {% endif %}
+    {% if incompletos %}
+      <div style="padding:10px 12px; font-size:12px; border-radius:6px;
+                  border:1px solid color-mix(in oklab, var(--t-warn) 40%, var(--t-rule));
+                  background:color-mix(in oklab, var(--t-warn) 8%, var(--t-surface));">
+        <p style="margin:0 0 6px;">
+          <strong>{{ incompletos|length }}</strong> documento{{ incompletos|length|pluralize }} com campos vazios
+          nas fichas. Complete no painel de metadados de cada um (abre em nova aba) e baixe de novo:
+        </p>
+        <ul class="t-mono" style="font-size:11px; margin:0; padding-left:18px; display:flex; flex-direction:column; gap:2px;">
+          {% for item in incompletos %}
+            <li>
+              <a href="{{ item.doc.get_absolute_url }}" target="_blank" rel="noopener" style="color:var(--t-accent);">
+                #{{ item.doc.pk }}</a>
+              <span style="color:var(--t-ink-3);">· {{ item.doc.ano }} · faltam: {{ item.faltam|join:", " }}</span>
+            </li>
+          {% endfor %}
+        </ul>
+      </div>
     {% endif %}
   {% endif %}
 
