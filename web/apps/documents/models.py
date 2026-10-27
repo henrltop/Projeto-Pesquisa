@@ -181,13 +181,9 @@ class DocumentMetadata(models.Model):
 
     @property
     def custo_estimado_usd(self) -> "Decimal | None":
-        """Espelha o calculo de apps.core.tasks (mesmas settings de preco por 1M tokens)."""
+        """Pelo preco do modelo que gerou esta metadata (ver apps.core.precos)."""
+        from apps.core.precos import custo_usd
+
         if self.tokens_input is None and self.tokens_output is None:
             return None
-        preco_input = Decimal(str(getattr(settings, "OPENAI_PRECO_INPUT_POR_1M", "0.75")))
-        preco_output = Decimal(str(getattr(settings, "OPENAI_PRECO_OUTPUT_POR_1M", "4.50")))
-        total = (
-            (Decimal(self.tokens_input or 0) / Decimal(1_000_000)) * preco_input
-            + (Decimal(self.tokens_output or 0) / Decimal(1_000_000)) * preco_output
-        )
-        return total.quantize(Decimal("0.0001"))
+        return custo_usd(self.tokens_input, self.tokens_output, self.modelo_ia)

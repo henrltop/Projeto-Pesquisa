@@ -121,10 +121,18 @@ CELERY_TASK_SOFT_TIME_LIMIT = 60 * 60 * 3  # 3h soft limit
 # Criptografia de campos sensiveis (chave OpenAI dos usuarios)
 FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
 
-# ---------------- Preco do modelo de classificacao ----------------
-# USD por 1 milhao de tokens. Valores oficiais do gpt-5.4-mini (jun/2026):
-# input $0.75, output $4.50, input cacheado $0.075 por 1M. Usado para a
-# estimativa de custo exibida no painel.
+# ---------------- Preco dos modelos de IA ----------------
+# USD por 1 milhao de tokens (input, output), por modelo. O custo de cada registro usa o
+# preco do modelo que o gerou (campo modelo_ia), entao trocar de modelo nao reprecifica o
+# historico. Ver apps.core.precos.
+#   gpt-5.4-mini: oficial jun/2026 (input cacheado $0.075/1M, nao usado aqui)
+#   gpt-6-luna:   oficial out/2026
+OPENAI_PRECOS_POR_MODELO = {
+    "gpt-5.4-mini": ("0.75", "4.50"),
+    "gpt-6-luna": ("0.10", "0.50"),
+}
+# Fallback para modelo fora da tabela (ex.: OpenWebUI). Sao os precos que valiam para
+# tudo antes da tabela acima existir — mantem a estimativa antiga desses registros.
 OPENAI_PRECO_INPUT_POR_1M = os.environ.get("OPENAI_PRECO_INPUT_POR_1M", "0.75")
 OPENAI_PRECO_OUTPUT_POR_1M = os.environ.get("OPENAI_PRECO_OUTPUT_POR_1M", "4.50")
 

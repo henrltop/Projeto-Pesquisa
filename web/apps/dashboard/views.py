@@ -1,12 +1,12 @@
 from decimal import Decimal
 
-from django.conf import settings
 from django.contrib.auth.decorators import login_required
 from django.db.models import Count, Sum
 from django.db.models.functions import TruncMonth
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
+from apps.core.precos import custo_usd
 from apps.documents.models import Classification, Document, DocumentMetadata
 from apps.reviews.models import Review
 from apps.reviews.queries import fila_pendentes_qs
@@ -156,8 +156,8 @@ def _metricas_gasto() -> dict:
 
     Mesma logica do comando `analise_gastos` (classificacao, por SearchJob.custo_estimado_usd)
     somada ao gasto da extracao de metadados (por token, DocumentMetadata) — que o comando
-    original nao contava. Os dois usam os mesmos precos de settings.OPENAI_PRECO_*_POR_1M,
-    entao a soma e segura (nao mistura precos diferentes pro mesmo tipo de chamada).
+    original nao contava. Os dois usam o preco do modelo que fez cada chamada
+    (apps.core.precos), entao a soma continua certa quando o modelo padrao muda.
     """
     jobs = SearchJob.objects.all()
     com_custo = jobs.exclude(custo_estimado_usd=None)
@@ -170,11 +170,15 @@ def _metricas_gasto() -> dict:
     tokens_class = Classification.objects.aggregate(tin=Sum("tokens_input"), tout=Sum("tokens_output"))
     tokens_metadados = DocumentMetadata.objects.aggregate(tin=Sum("tokens_input"), tout=Sum("tokens_output"))
 
-    preco_input = Decimal(str(getattr(settings, "OPENAI_PRECO_INPUT_POR_1M", "0.75")))
-    preco_output = Decimal(str(getattr(settings, "OPENAI_PRECO_OUTPUT_POR_1M", "4.50")))
-    gasto_metadados = (
-        (Decimal(tokens_metadados["tin"] or 0) / Decimal(1_000_000)) * preco_input
-        + (Decimal(tokens_metadados["tout"] or 0) / Decimal(1_000_000)) * preco_output
+    # Cada modelo pelo seu preco: trocar de modelo nao reprecifica os metadados antigos.
+    gasto_metadados = sum(
+        (
+            custo_usd(row["tin"], row["tout"], row["modelo_ia"])
+            for row in DocumentMetadata.objects.values("modelo_ia").annotate(
+                tin=Sum("tokens_input"), tout=Sum("tokens_output")
+            )
+        ),
+        Decimal("0"),
     ).quantize(Decimal("0.0001"))
 
     gasto_total = (gasto_classificacao + gasto_metadados).quantize(Decimal("0.0001"))

@@ -2,7 +2,6 @@
 from __future__ import annotations
 
 import logging
-from decimal import Decimal
 from pathlib import Path
 
 from celery import shared_task
@@ -18,14 +17,9 @@ from .contexto import montar_contexto_delimitado
 from .delimitador import Delimitador
 from .iomat_client import IomatError, baixar_pdf, buscar_por_ano
 from .openai_client import ClassificacaoParseError, OpenAIClassifier
+from .precos import custo_usd
 
 logger = logging.getLogger(__name__)
-
-# Preco do modelo de classificacao (USD por 1M tokens). Vem das settings para poder
-# ser ajustado ao modelo realmente usado (NAO assuma gpt-4o-mini). Veja
-# OPENAI_PRECO_INPUT_POR_1M / OPENAI_PRECO_OUTPUT_POR_1M em config/settings/base.py.
-PRECO_INPUT_POR_1M = Decimal(str(getattr(settings, "OPENAI_PRECO_INPUT_POR_1M", "0.15")))
-PRECO_OUTPUT_POR_1M = Decimal(str(getattr(settings, "OPENAI_PRECO_OUTPUT_POR_1M", "0.60")))
 
 
 def _pdf_dir() -> Path:
@@ -367,10 +361,7 @@ def process_search_job(self, search_job_id: int) -> None:
 
             if (idx + 1) % 5 == 0:
                 if profile.provider == profile.Provider.OPENAI:
-                    job.custo_estimado_usd = (
-                        (Decimal(tokens_in_total) / Decimal(1_000_000)) * PRECO_INPUT_POR_1M
-                        + (Decimal(tokens_out_total) / Decimal(1_000_000)) * PRECO_OUTPUT_POR_1M
-                    ).quantize(Decimal("0.0001"))
+                    job.custo_estimado_usd = custo_usd(tokens_in_total, tokens_out_total, modelo)
                 job.save(update_fields=[
                     "total_relevantes", "total_duvidosos", "total_descartados",
                     "total_erros", "total_reaproveitados", "custo_estimado_usd",
@@ -410,10 +401,7 @@ def process_search_job(self, search_job_id: int) -> None:
 
         # ---------------- FINALIZACAO ----------------
         if profile.provider == profile.Provider.OPENAI:
-            job.custo_estimado_usd = (
-                (Decimal(tokens_in_total) / Decimal(1_000_000)) * PRECO_INPUT_POR_1M
-                + (Decimal(tokens_out_total) / Decimal(1_000_000)) * PRECO_OUTPUT_POR_1M
-            ).quantize(Decimal("0.0001"))
+            job.custo_estimado_usd = custo_usd(tokens_in_total, tokens_out_total, modelo)
         else:
             job.custo_estimado_usd = None
         job.status = SearchJob.Status.CONCLUIDO
