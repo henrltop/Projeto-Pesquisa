@@ -1,6 +1,5 @@
 from decimal import Decimal
 
-from django.conf import settings
 from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.urls import reverse
@@ -42,18 +41,11 @@ class Document(models.Model):
         return reverse("documents:detail", args=[self.pk])
 
     def url_publica(self, request=None) -> str:
-        """URL absoluta e citavel do documento (citacao ABNT, exportacao, QR Code).
+        """URL absoluta e citavel do documento (citacao ABNT, exportacao, QR Code, meta
+        tags). Ver apps.core.links.url_absoluta para a prioridade SITE_URL > requisicao."""
+        from apps.core.links import url_absoluta
 
-        Prioriza settings.SITE_URL, para o link sair com o dominio publico mesmo fora de
-        uma requisicao (exportacao em lote, task). Sem ele, usa o host da requisicao; sem
-        nenhum dos dois, so o caminho relativo.
-        """
-        caminho = self.get_absolute_url()
-        if settings.SITE_URL:
-            return f"{settings.SITE_URL}{caminho}"
-        if request is not None:
-            return request.build_absolute_uri(caminho)
-        return caminho
+        return url_absoluta(self.get_absolute_url(), request)
 
     @property
     def classificacao_atual(self) -> "Classification | None":

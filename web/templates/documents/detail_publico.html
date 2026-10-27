@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% load documents_extras %}
 {% block title %}{{ doc.nome_edicao|default:doc.edicao_id }} - IOMAT{% endblock %}
+{% block meta %}{% include "_partials/_meta_og.html" %}{% endblock %}
 {% block sidebar %}{% endblock %}
 {% block topbar %}{% endblock %}
 {% block shell_extra_class %} app-shell--no-sidebar app-shell--no-topbar{% endblock %}

@@ -7,12 +7,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
 from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from apps.core.links import descricao_curta, url_absoluta
 from apps.core.openai_client import OpenAIMetadataExtractor
 from apps.reviews.forms import panel_context
 from apps.searches.models import SearchJob
@@ -204,6 +206,14 @@ def _document_detail_publico(request, doc: "Document"):
         "url_publica": url_publica,
         # SVG gerado pelo segno a partir da propria URL do documento — sem entrada do usuario.
         "qr_svg": mark_safe(qr_svg(url_publica)),  # noqa: S308
+        # Cartao de previa ao compartilhar o link — so campos que a pagina ja mostra.
+        "og": {
+            "type": "article",
+            "title": metadata.numero_identificacao.strip() or metadata.tipo_ato.strip() or doc.nome_edicao,
+            "description": descricao_curta(metadata.resumo_verbete),
+            "url": url_publica,
+            "image": url_absoluta(static("img/logo-ifmt.png"), request),
+        },
     }
     return render(request, "documents/detail_publico.html", ctx)
 

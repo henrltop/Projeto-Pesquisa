@@ -1,7 +1,10 @@
 """Painel publico. Apenas dados agregados e auditaveis — sem nomes, sem estado de pipeline."""
 from django.db.models import Count, Max, Min
 from django.shortcuts import render
+from django.templatetags.static import static
+from django.urls import reverse
 
+from apps.core.links import descricao_curta, url_absoluta
 from apps.dashboard.views import _construir_heatmap
 from apps.documents.models import Classification, Document
 from apps.reviews.models import Review
@@ -94,5 +97,15 @@ def home(request):
             "top_tipos": top_tipos,
             "decadas": decadas,
             "max_decada": max_decada,
+            "og": {
+                "title": "Lex · Legislação do Ensino Superior Tecnológico em Mato Grosso",
+                "description": descricao_curta(
+                    "Documentos do Diário Oficial de Mato Grosso (1961–2008) sobre o Ensino "
+                    "Superior Tecnológico, levantados com apoio de IA e revisão humana. "
+                    "Projeto de pesquisa do IFMT Campus Cuiabá."
+                ),
+                "url": url_absoluta(reverse("public:home"), request),
+                "image": url_absoluta(static("img/logo-ifmt.png"), request),
+            },
         },
     )
