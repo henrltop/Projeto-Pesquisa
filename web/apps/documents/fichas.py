@@ -17,11 +17,14 @@ from docx.oxml.ns import qn
 from docx.shared import Cm, Pt
 
 from .forms import _citacao_abnt, _data_ato, _publicacao_abnt
+from .qr import qr_png
 from .templatetags.documents_extras import mes_abnt
 
 _VAZIO = "—"
 # Coluna dos rotulos ("Ente emissor", o mais longo, cabe numa linha); o valor fica com o resto.
 _LARGURA_ROTULO = Cm(3.2)
+# QR da URL publica abaixo do "Acesse:" — lido sem problema impresso nesse tamanho.
+_LARGURA_QR = Cm(2.5)
 
 
 def gerar_fichas_docx(docs, *, titulo: str, request=None) -> bytes:
@@ -104,8 +107,10 @@ def _ficha(arquivo, doc, request) -> None:
     acesso = arquivo.add_paragraph()
     acesso.alignment = WD_ALIGN_PARAGRAPH.JUSTIFY
     acesso.paragraph_format.space_before = Pt(12)
+    url = doc.url_publica(request)
     acesso.add_run("Acesse: ").bold = True
-    acesso.add_run(doc.url_publica(request))
+    acesso.add_run(url)
+    arquivo.add_picture(BytesIO(qr_png(url)), width=_LARGURA_QR)
 
 
 def _secao(arquivo, titulo: str, texto: str | None) -> None:

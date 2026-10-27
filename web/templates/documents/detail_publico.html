@@ -55,13 +55,24 @@
   </div>
 
   {# -------- Layout: PDF (esq) + informações (dir) -------- #}
-  <div style="display:grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap:16px; align-items:start;">
+  {% comment %}
+    Celular (<= 900px, mesmo ponto de quebra do app.css): uma coluna, informacoes antes
+    do PDF — quem chega pelo QR do livro ve primeiro do que se trata.
+  {% endcomment %}
+  <style>
+    .doc-publico-grid { display:grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap:16px; align-items:start; }
+    @media (max-width: 900px) {
+      .doc-publico-grid { grid-template-columns: minmax(0, 1fr); }
+      .doc-publico-info { order: -1; }
+    }
+  </style>
+  <div class="doc-publico-grid">
 
     <div style="min-width:0;">
       {% include "_partials/_pdf_marker.html" with termo_buscado="" %}
     </div>
 
-    <div class="t-card" style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+    <div class="t-card doc-publico-info" style="padding:14px; display:flex; flex-direction:column; gap:12px;">
       <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
                                 color:var(--t-ink-3); margin:0;">Informações do documento</p>
       <div>
@@ -76,6 +87,18 @@
         <p class="t-label" style="font-size:10px; margin:0 0 2px;">Descrição</p>
         <p style="font-size:12px; color:var(--t-ink-2); margin:0; line-height:1.5;">{{ resumo|default:"—" }}</p>
       </div>
+      {% if qr_svg %}
+        <div style="border-top:1px solid var(--t-rule); padding-top:12px;">
+          <p class="t-label" style="font-size:10px; margin:0 0 8px;">Acesse pelo celular</p>
+          {# Fundo branco fixo: QR invertido no tema escuro falha em muitos leitores. #}
+          <style>.qr-publico svg { display:block; width:100%; height:100%; }</style>
+          <div class="qr-publico" style="width:120px; height:120px; background:#fff; border-radius:4px;"
+               title="QR Code: {{ url_publica }}">
+            {{ qr_svg }}
+          </div>
+          <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:6px 0 0; word-break:break-all;">{{ url_publica }}</p>
+        </div>
+      {% endif %}
     </div>
   </div>
 </div>

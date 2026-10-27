@@ -8,6 +8,7 @@ from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.safestring import mark_safe
 from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
@@ -25,6 +26,7 @@ from .forms import (
 )
 from .fichas import gerar_fichas_docx
 from .models import Classification, Document, DocumentMetadata
+from .qr import qr_svg
 from .queries import documentos_aprovados_da_busca, documentos_filtrados_qs
 
 logger = logging.getLogger(__name__)
@@ -192,12 +194,16 @@ def _document_detail_publico(request, doc: "Document"):
         raise Http404("Documento não disponível publicamente.")
     classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
     metadata = doc.metadata
+    url_publica = doc.url_publica(request)
     ctx = {
         "doc": doc,
         "paginas_ato": _paginas_do_ato(doc, classificacoes),
         "tipo_ato": metadata.tipo_ato,
         "resumo": metadata.resumo_verbete,
         "citacao_abnt": _citacao_abnt(doc, metadata, request=request),
+        "url_publica": url_publica,
+        # SVG gerado pelo segno a partir da propria URL do documento — sem entrada do usuario.
+        "qr_svg": mark_safe(qr_svg(url_publica)),  # noqa: S308
     }
     return render(request, "documents/detail_publico.html", ctx)
 
