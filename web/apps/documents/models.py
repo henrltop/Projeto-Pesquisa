@@ -41,6 +41,20 @@ class Document(models.Model):
     def get_absolute_url(self) -> str:
         return reverse("documents:detail", args=[self.pk])
 
+    def url_publica(self, request=None) -> str:
+        """URL absoluta e citavel do documento (citacao ABNT, exportacao, QR Code).
+
+        Prioriza settings.SITE_URL, para o link sair com o dominio publico mesmo fora de
+        uma requisicao (exportacao em lote, task). Sem ele, usa o host da requisicao; sem
+        nenhum dos dois, so o caminho relativo.
+        """
+        caminho = self.get_absolute_url()
+        if settings.SITE_URL:
+            return f"{settings.SITE_URL}{caminho}"
+        if request is not None:
+            return request.build_absolute_uri(caminho)
+        return caminho
+
     @property
     def classificacao_atual(self) -> "Classification | None":
         return self.classificacoes.order_by("-created_at").first()
