@@ -133,6 +133,7 @@ def metadata_panel_context(doc, *, form=None, request=None):
         "aguardando_metadados": aguardando_metadados,
         "proxima_tentativa": tentativas + 1,
         "busca_em_andamento": busca_em_andamento,
+        "pendente_publicacao": eh_relevante and metadata is None,
     }
 
 

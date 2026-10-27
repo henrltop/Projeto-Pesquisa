@@ -140,3 +140,4 @@ Contexto: ver apps.documents.forms.metadata_panel_context.
     </button>
   {% endif %}
 </div>
+{% if request.htmx %}{% include "_partials/_aviso_publicacao.html" with oob=True %}{% endif %}

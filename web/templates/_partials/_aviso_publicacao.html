@@ -1,0 +1,29 @@
+{% comment %}
+Aviso amarelo acima do card "Classificação IA": documento relevante sem metadados nao tem
+pagina publica (404 para visitante anonimo, ver apps.documents.views._documento_eh_publico).
+Incluido no carregamento de documents/detail.html e reviews/review.html; depois disso o
+_metadata_panel.html reenvia este partial com oob=True em toda resposta HTMX (gerar, salvar,
+polling), para o aviso sumir/aparecer junto com o painel sem recarregar a pagina.
+O wrapper existe sempre (alvo do hx-swap-oob); fica `hidden` quando nao ha pendencia para nao
+ocupar um slot no gap da coluna.
+Contexto: pendente_publicacao/aguardando_metadados, de apps.documents.forms.metadata_panel_context
+(o texto muda enquanto a geracao automatica da aprovacao ainda esta sendo aguardada).
+{% endcomment %}
+<div id="aviso-publicacao"{% if oob %} hx-swap-oob="true"{% endif %}
+     {% if pendente_publicacao %}
+     role="status" class="t-mono"
+     style="font-size:10px; line-height:1.5; color:var(--t-warn); padding:8px 10px;
+            background:color-mix(in oklab, var(--t-warn) 10%, var(--t-surface));
+            border:1px solid color-mix(in oklab, var(--t-warn) 40%, var(--t-rule));
+            border-radius:4px;"
+     {% else %}hidden{% endif %}>
+  {% if pendente_publicacao %}
+    <strong>Página pública pendente.</strong>
+    {% if aguardando_metadados %}
+      A página pública deste documento só fica disponível depois que os metadados forem gerados.
+    {% else %}
+      Gere os metadados em "Informações necessárias do documento" para publicar este documento —
+      sem eles, a página pública não fica disponível.
+    {% endif %}
+  {% endif %}
+</div>
