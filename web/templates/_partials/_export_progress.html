@@ -40,10 +40,21 @@ Contexto: apps.documents.views._estado_exportacao.
       <a class="t-btn t-btn-ok" href="{% url 'documents:exportar_csv' %}?busca={{ busca.id }}">
         Baixar planilha (.csv)
       </a>
+      {% if fichas %}
+        <a class="t-btn t-btn-secondary" href="{% url 'documents:exportar_fichas' %}?busca={{ busca.id }}">
+          Baixar fichas (.docx)
+        </a>
+      {% endif %}
       <span class="t-mono" style="font-size:11px; color:var(--t-ink-3);">
-        {{ total }} linha{{ total|pluralize }} · {{ colunas }} colunas
+        {{ total }} linha{{ total|pluralize }} · {{ colunas }} colunas · {{ fichas }} ficha{{ fichas|pluralize }}
       </span>
     </div>
+    {% if sem_ficha %}
+      <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0;">
+        {{ sem_ficha }} aprovado{{ sem_ficha|pluralize }} ainda sem página pública (sem metadados)
+        fica{{ sem_ficha|pluralize:"m" }} fora das fichas — o livro só cita links que abrem.
+      </p>
+    {% endif %}
     {% if falhas %}
       <p class="t-mono" style="font-size:11px; color:var(--t-err); margin:0;">
         {{ falhas }} documento{{ falhas|pluralize }} falhou na geração e sai com as colunas de

@@ -218,6 +218,18 @@ def _edicao_abnt(nome_edicao: str) -> str:
     return f"ed. {numero if numero[:1].isdigit() else numero.lower()}"
 
 
+def _publicacao_abnt(doc) -> str:
+    """Dados da publicacao no Diario Oficial, no formato da citacao ABNT. Reaproveitado na
+    ficha exportada (apps.documents.fichas), para as duas dizerem exatamente o mesmo."""
+    return ", ".join(p for p in (
+        "Diário Oficial do Estado de Mato Grosso (IOMAT)",
+        "Cuiabá",
+        _edicao_abnt(doc.nome_edicao),
+        f"p. {doc.pagina}" if doc.pagina else "",
+        data_abnt(doc.data_pub),
+    ) if p)
+
+
 def _juntar_frases(*partes: str) -> str:
     """Junta frases com '. ', sem duplicar o ponto final quando a frase ja termina em um
     (comum em 'ementa', copiada/redigida com pontuacao propria). Sempre fecha com um unico
@@ -244,15 +256,7 @@ def _citacao_abnt(doc, metadata, *, request=None) -> "str | None":
     identificacao = _identificacao_ato(metadata)
     ementa = (metadata.ementa if metadata else "").strip()
 
-    publicacao = ", ".join(p for p in (
-        "Diário Oficial do Estado de Mato Grosso (IOMAT)",
-        "Cuiabá",
-        _edicao_abnt(doc.nome_edicao),
-        f"p. {doc.pagina}" if doc.pagina else "",
-        data_abnt(doc.data_pub),
-    ) if p)
-
-    corpo = _juntar_frases(_jurisdicao(ente), _orgao(ente), identificacao, ementa, publicacao)
+    corpo = _juntar_frases(_jurisdicao(ente), _orgao(ente), identificacao, ementa, _publicacao_abnt(doc))
 
     link = doc.url_publica(request)
     hoje = date.today()

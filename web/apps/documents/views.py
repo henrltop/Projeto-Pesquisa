@@ -8,6 +8,7 @@ from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse
+from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
@@ -22,6 +23,7 @@ from .forms import (
     dados_exportacao,
     metadata_panel_context,
 )
+from .fichas import gerar_fichas_docx
 from .models import Classification, Document, DocumentMetadata
 from .queries import documentos_aprovados_da_busca, documentos_filtrados_qs
 
@@ -423,6 +425,9 @@ def _estado_exportacao(request, busca: SearchJob) -> dict:
     pendentes = [d for d in sem_metadata if d.pk not in falhas]
     com_falha = [d for d in sem_metadata if d.pk in falhas]
     prontos = len(docs) - len(sem_metadata)
+    # So conta as fichas quando a fila terminou (e quando o botao aparece): evita uma
+    # consulta de review_final por documento a cada passo do loop HTMX de geracao.
+    fichas = sum(1 for d in docs if _documento_eh_publico(d)) if not pendentes else 0
     return {
         "busca": busca,
         "total": len(docs),
@@ -432,6 +437,8 @@ def _estado_exportacao(request, busca: SearchJob) -> dict:
         "proximo": pendentes[0] if pendentes else None,
         "pct": round(prontos * 100 / len(docs)) if docs else 0,
         "colunas": len(COLUNAS_EXPORTACAO),
+        "fichas": fichas,
+        "sem_ficha": len(docs) - fichas,
     }
 
 
@@ -499,4 +506,31 @@ def exportar_csv(request):
         if linha is None:  # defensivo: a query ja filtra por review aprovada
             continue
         writer.writerow([" ".join(str(v or "").split()) for v in linha])
+    return resposta
+
+
+def _nome_arquivo_fichas(busca: SearchJob) -> str:
+    """'busca-4-formacao_profissional-fichas.docx': termo sem acentos, '_' no lugar de espaco."""
+    nome = slugify(busca.termo).replace("-", "_")[:60].strip("_")
+    return f"busca-{busca.pk}-{nome}-fichas.docx" if nome else f"busca-{busca.pk}-fichas.docx"
+
+
+@login_required
+def exportar_fichas(request):
+    """DOCX com uma ficha por pagina para a diagramacao do livro (ver apps.documents.fichas).
+
+    So entram os aprovados que ja tem pagina publica (_documento_eh_publico): o livro cita
+    a URL de cada ficha, que nao pode dar 404 para o leitor.
+    """
+    busca = _busca_da_query(request)
+    docs = [d for d in documentos_aprovados_da_busca(busca.pk) if _documento_eh_publico(d)]
+    titulo = (
+        f'Fichas dos documentos — Busca #{busca.pk}: "{busca.termo}" '
+        f"({busca.ano_inicio}–{busca.ano_fim})"
+    )
+    resposta = HttpResponse(
+        gerar_fichas_docx(docs, titulo=titulo, request=request),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    resposta["Content-Disposition"] = f'attachment; filename="{_nome_arquivo_fichas(busca)}"'
     return resposta
