@@ -40,7 +40,12 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
     "django_htmx.middleware.HtmxMiddleware",
+    "apps.core.middleware.TemplateErrorMiddleware",
 ]
+
+# Falha de CSRF (token expirado/sessao antiga) tem view propria, fora do handler403 —
+# sem isso o Django mostra a pagina bruta dele em vez de 403.html. Ver apps.core.views.csrf_failure.
+CSRF_FAILURE_VIEW = "apps.core.views.csrf_failure"
 
 ROOT_URLCONF = "config.urls"
 

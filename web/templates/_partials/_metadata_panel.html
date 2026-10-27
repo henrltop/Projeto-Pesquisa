@@ -4,6 +4,13 @@ foi marcado como relevante na revisao humana (ver documents/detail.html e review
 que incluem este partial num t-card proprio, separado do card de revisao humana). Salva/gera
 via HTMX, substituindo a si mesmo (#metadata-panel) — inclui o botao "Copiar Informacoes" para
 que ele sempre reflita o dado mais recente apos gerar/salvar.
+NAO inclui o botao "Copiar citação (ABNT)" — ele mora em outro lugar em cada pagina que usa
+este partial (documents/detail.html o coloca no cabecalho; reviews/review.html o coloca
+dentro do proprio _pdf_marker.html, via mostrar_link_iomat). Ele ja tentou morar aqui dentro
+tambem, escondido por uma flag `oculta_citacao`, mas as views de gerar/salvar metadados
+(apps.documents.views.gerar_metadados/salvar_metadados) re-renderizam so este partial via
+HTMX sem passar essa flag — cada uma delas precisaria repeti-la, e uma esquecida bastava
+para duplicar o botao. Nao repetir esse padrao.
 Contexto: ver apps.documents.forms.metadata_panel_context.
 {% endcomment %}
 <div id="metadata-panel">
@@ -25,13 +32,29 @@ Contexto: ver apps.documents.forms.metadata_panel_context.
   </p>
 
   {% if not metadata %}
-    <button type="button" class="t-btn t-btn-ai" style="font-size:11px; padding:7px 14px;"
-            hx-post="{% url 'documents:gerar_metadados' doc.id %}"
-            hx-target="#metadata-panel" hx-swap="outerHTML" hx-indicator="#metadata-loading">
-      Gerar dados com IA
-    </button>
-    <span id="metadata-loading" class="htmx-indicator t-mono"
-          style="font-size:10px; color:var(--t-ink-3); margin-left:8px;">gerando…</span>
+    {% if aguardando_metadados %}
+      <div hx-get="{% url 'documents:metadata_panel' doc.id %}?tentativas={{ proxima_tentativa }}"
+           hx-trigger="load delay:2s" hx-target="#metadata-panel" hx-swap="outerHTML">
+        {% include "_partials/_status_pill.html" with state="running" label="Gerando metadados com IA…" %}
+        {% if busca_em_andamento %}
+          <p class="t-mono" style="font-size:10px; color:var(--t-warn); margin:8px 0 0; padding:8px 10px;
+                                    background:color-mix(in oklab, var(--t-warn) 10%, var(--t-surface));
+                                    border:1px solid color-mix(in oklab, var(--t-warn) 40%, var(--t-rule));
+                                    border-radius:4px;">
+            Há uma busca em andamento agora — a geração de metadados (e a publicação deste
+            documento) pode demorar alguns instantes.
+          </p>
+        {% endif %}
+      </div>
+    {% else %}
+      <button type="button" class="t-btn t-btn-ai" style="font-size:11px; padding:7px 14px;"
+              hx-post="{% url 'documents:gerar_metadados' doc.id %}"
+              hx-target="#metadata-panel" hx-swap="outerHTML" hx-indicator="#metadata-loading">
+        Gerar dados com IA
+      </button>
+      <span id="metadata-loading" class="htmx-indicator t-mono"
+            style="font-size:10px; color:var(--t-ink-3); margin-left:8px;">gerando…</span>
+    {% endif %}
   {% else %}
     <form hx-post="{% url 'documents:salvar_metadados' doc.id %}"
           hx-target="#metadata-panel" hx-swap="outerHTML"

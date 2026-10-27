@@ -18,6 +18,7 @@ from apps.searches.models import SearchJob
 from .forms import (
     COLUNAS_EXPORTACAO,
     DocumentMetadataForm,
+    _citacao_abnt,
     dados_exportacao,
     metadata_panel_context,
 )
@@ -131,10 +132,30 @@ def _texto_completo(doc, classificacoes) -> str:
     return "\n\n".join(partes)
 
 
-@login_required
-@never_cache
+def _documento_eh_publico(doc: "Document") -> bool:
+    """Criterio da pagina publica de um documento: aprovado/ressalva/super relevante na
+    revisao humana E ja com DocumentMetadata gerada (sem isso a pagina ficaria sem
+    descricao nem citacao — ver apps.core.tasks.gerar_metadados_documento, que garante
+    essa metadata no momento da aprovacao)."""
+    review = doc.review_final
+    return bool(review and review.eh_relevante and getattr(doc, "metadata", None) is not None)
+
+
 def document_detail(request, pk: int):
+    """Mesma URL serve dois publicos: pesquisador logado ve a pagina de manutencao de
+    sempre; visitante anonimo ve a versao publica, so quando o documento for elegivel
+    (ver _documento_eh_publico) — senao 404, sem revelar se o documento existe ou nao.
+    """
     doc = get_object_or_404(Document, pk=pk)
+    if request.user.is_authenticated:
+        return _document_detail_interno(request, doc)
+    return _document_detail_publico(request, doc)
+
+
+@never_cache
+def _document_detail_interno(request, doc: "Document"):
+    """Pagina de manutencao (revisao/pesquisa) — comportamento intocado, so extraido de
+    document_detail para virar um dos dois ramos do despachante acima."""
     classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
     paginas_ctx = _paginas_contexto(doc, classificacoes)
 
@@ -158,6 +179,25 @@ def document_detail(request, pk: int):
     # painel de validacao inline (doc, form, decisoes, decisao_concordante, ...)
     ctx.update(panel_context(doc, request=request))
     return render(request, "documents/detail.html", ctx)
+
+
+@never_cache
+def _document_detail_publico(request, doc: "Document"):
+    """Ficha publica de um documento: PDF sem marcacao de termo, botao Ver no IOMAT,
+    citacao ABNT e uma whitelist minima de campos — nada de dados de revisao/custo/IA
+    interna. 404 se o documento nao for publico (ver _documento_eh_publico)."""
+    if not _documento_eh_publico(doc):
+        raise Http404("Documento não disponível publicamente.")
+    classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
+    metadata = doc.metadata
+    ctx = {
+        "doc": doc,
+        "paginas_ato": _paginas_do_ato(doc, classificacoes),
+        "tipo_ato": metadata.tipo_ato,
+        "resumo": metadata.resumo_verbete,
+        "citacao_abnt": _citacao_abnt(doc, metadata, request=request),
+    }
+    return render(request, "documents/detail_publico.html", ctx)
 
 
 def _garantir_pdf_pagina(doc: "Document", pagina: int):
@@ -191,15 +231,29 @@ def _garantir_pdf_pagina(doc: "Document", pagina: int):
     return destino
 
 
-@login_required
+def _pagina_liberada_para_anonimo(doc: "Document", pagina: int) -> bool:
+    """Visitante anonimo so acessa paginas do proprio ato de um documento publico — nunca
+    qualquer pagina da edicao (evita abrir paginas vizinhas fora do que foi revisado)."""
+    if not _documento_eh_publico(doc):
+        return False
+    classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
+    return pagina in _paginas_do_ato(doc, classificacoes)
+
+
 def document_contexto_pdf(request, pk: int, pagina: int):
     """Garante o PDF de uma pagina e devolve JSON com a URL (servida pelo Django).
 
     A URL aponta para uma rota do Django (sob '/'), NAO para /media/: o proxy
     institucional (IFMT) nao encaminha /media/ e devolve 404. Assim o PDF passa
     pelo mesmo caminho que ja funciona para o resto do app.
+
+    Logado: acesso total, como sempre (necessario para auditoria de qualquer documento).
+    Anonimo: so quando o documento e publico e a pagina pertence ao proprio ato (ver
+    _pagina_liberada_para_anonimo) — e o que sustenta a ficha publica de um documento.
     """
     doc = get_object_or_404(Document, pk=pk)
+    if not request.user.is_authenticated and not _pagina_liberada_para_anonimo(doc, pagina):
+        return JsonResponse({"ok": False, "erro": "nao autorizado"}, status=404)
     destino = _garantir_pdf_pagina(doc, pagina)
     if destino is None:
         return JsonResponse({"ok": False, "erro": "pagina nao encontrada"}, status=404)
@@ -207,13 +261,15 @@ def document_contexto_pdf(request, pk: int, pagina: int):
     return JsonResponse({"ok": True, "url": url, "pagina": pagina})
 
 
-@login_required
 def document_pagina_pdf(request, pk: int, pagina: int):
-    """Serve o PDF de uma pagina como stream pelo Django (exige login).
+    """Serve o PDF de uma pagina como stream pelo Django.
 
-    Contorna o proxy institucional que nao encaminha /media/.
+    Contorna o proxy institucional que nao encaminha /media/. Mesma regra de acesso de
+    document_contexto_pdf (ver ali) — anonimo so nas paginas do proprio ato publico.
     """
     doc = get_object_or_404(Document, pk=pk)
+    if not request.user.is_authenticated and not _pagina_liberada_para_anonimo(doc, pagina):
+        raise Http404("pagina nao encontrada")
     destino = _garantir_pdf_pagina(doc, pagina)
     if destino is None:
         raise Http404("pagina nao encontrada")
@@ -259,6 +315,16 @@ def _extrair_e_gravar_metadados(doc: Document, profile) -> None:
             "tokens_output": extraido.tokens_output,
         },
     )
+
+
+@login_required
+def metadata_panel(request, pk: int):
+    """Re-renderiza so o painel de metadados (GET), para o polling HTMX enquanto a task de
+    background gera os dados apos uma aprovacao (ver apps.reviews.views.review_document e
+    apps.documents.forms.metadata_panel_context, que decide quando parar de pollar).
+    """
+    doc = get_object_or_404(Document, pk=pk)
+    return render(request, "_partials/_metadata_panel.html", metadata_panel_context(doc, request=request))
 
 
 @login_required

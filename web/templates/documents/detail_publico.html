@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% load documents_extras %}
+{% block title %}{{ doc.nome_edicao|default:doc.edicao_id }} - IOMAT{% endblock %}
+{% block sidebar %}{% endblock %}
+{% block topbar %}{% endblock %}
+{% block shell_extra_class %} app-shell--no-sidebar app-shell--no-topbar{% endblock %}
+{% block content %}
+<div style="max-width:1100px; margin:0 auto; display:flex; flex-direction:column; gap:16px;">
+
+  {# ---- Barra superior simples (sem sidebar/topbar de workspace) ---- #}
+  <div style="display:flex; justify-content:space-between; align-items:center; padding-top:8px;">
+    <span class="t-mono" style="font-size:12px; font-weight:600; color:var(--t-ink); letter-spacing:0.02em;">
+      LEX.CBA.IFMT.EDU.BR
+    </span>
+    <div style="display:flex; align-items:center; gap:8px;">
+      <a href="{% url 'accounts:login' %}" class="t-btn t-btn-ghost" style="font-size:11px;">Entrar</a>
+      <button class="t-btn t-btn-secondary" data-action="toggle-theme" title="Alternar tema claro/escuro">
+        <span data-theme-icon>◐</span>
+      </button>
+    </div>
+  </div>
+
+  {# -------- Cabeçalho do documento -------- #}
+  <div style="display:flex; align-items:flex-start; justify-content:space-between; gap:16px; flex-wrap:wrap;">
+    <div>
+      <h1 style="font-size:18px; font-weight:600; color:var(--t-ink); margin:0;">
+        {{ doc.nome_edicao|default:doc.edicao_id }} <span class="t-mono" style="color:var(--t-ink-3); font-weight:500;">/ pág {{ doc.pagina }}</span>
+      </h1>
+      <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
+        {{ doc.data_pub|data_br }} · ano {{ doc.ano }}
+      </p>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+      {% if doc.link_oficial %}
+        <a target="_blank" rel="noopener" href="{{ doc.link_oficial }}"
+           style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600;
+                  padding:8px 16px; border-radius:var(--radius-md); text-decoration:none;
+                  color:#fff; background:var(--t-ok); border:1px solid var(--t-ok);">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14 21 3"/></svg>
+          Ver no IOMAT
+        </a>
+      {% endif %}
+      {% if citacao_abnt %}
+        {{ citacao_abnt|json_script:"citacao-abnt" }}
+        <button type="button" id="btn-copiar-citacao"
+                style="display:inline-flex; align-items:center; gap:6px; font-size:13px; font-weight:600;
+                       padding:8px 16px; border-radius:var(--radius-md); cursor:pointer;
+                       color:#fff; background:var(--t-accent); border:1px solid var(--t-accent);"
+                onclick="window.IOMAT.copiarCitacaoDocumento(this)">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+          <span>Copiar citação (ABNT)</span>
+        </button>
+      {% endif %}
+    </div>
+  </div>
+
+  {# -------- Layout: PDF (esq) + informações (dir) -------- #}
+  <div style="display:grid; grid-template-columns: minmax(0, 2fr) minmax(260px, 1fr); gap:16px; align-items:start;">
+
+    <div style="min-width:0;">
+      {% include "_partials/_pdf_marker.html" with termo_buscado="" %}
+    </div>
+
+    <div class="t-card" style="padding:14px; display:flex; flex-direction:column; gap:12px;">
+      <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
+                                color:var(--t-ink-3); margin:0;">Informações do documento</p>
+      <div>
+        <p class="t-label" style="font-size:10px; margin:0 0 2px;">Tipo do ato</p>
+        <p style="font-size:13px; font-weight:600; color:var(--t-ink); margin:0;">{{ tipo_ato|default:"—" }}</p>
+      </div>
+      <div>
+        <p class="t-label" style="font-size:10px; margin:0 0 2px;">Data de publicação</p>
+        <p style="font-size:13px; color:var(--t-ink); margin:0;">{{ doc.data_pub|data_br|default:"—" }}</p>
+      </div>
+      <div>
+        <p class="t-label" style="font-size:10px; margin:0 0 2px;">Descrição</p>
+        <p style="font-size:12px; color:var(--t-ink-2); margin:0; line-height:1.5;">{{ resumo|default:"—" }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,9 +1,13 @@
+from decimal import Decimal
+
+from django.conf import settings
 from django.contrib.auth.decorators import login_required
-from django.db.models import Count
+from django.db.models import Count, Sum
+from django.db.models.functions import TruncMonth
 from django.shortcuts import render
 from django.views.decorators.cache import never_cache
 
-from apps.documents.models import Classification, Document
+from apps.documents.models import Classification, Document, DocumentMetadata
 from apps.reviews.models import Review
 from apps.reviews.queries import fila_pendentes_qs
 from apps.searches.models import SearchJob
@@ -32,19 +36,17 @@ def home(request):
     # ---- Heatmap: relevantes por (tipo_ato x ano) ----
     heatmap = _construir_heatmap()
 
-    return render(
-        request,
-        "dashboard/home.html",
-        {
-            "buscas_recentes": buscas_recentes,
-            "total_docs": total_docs,
-            "total_relevantes": total_relevantes,
-            "total_duvidosos_pendentes": total_duvidosos_pendentes,
-            "total_revisados": total_revisados,
-            "por_tipo": por_tipo,
-            "heatmap": heatmap,
-        },
-    )
+    ctx = {
+        "buscas_recentes": buscas_recentes,
+        "total_docs": total_docs,
+        "total_relevantes": total_relevantes,
+        "total_duvidosos_pendentes": total_duvidosos_pendentes,
+        "total_revisados": total_revisados,
+        "por_tipo": por_tipo,
+        "heatmap": heatmap,
+    }
+    ctx.update(_metricas_gasto())
+    return render(request, "dashboard/home.html", ctx)
 
 
 def _construir_heatmap():
@@ -146,4 +148,71 @@ def _construir_heatmap():
         "ano_min": ano_min,
         "ano_max": ano_max,
         "ticks_decada": ticks_decada,
+    }
+
+
+def _metricas_gasto() -> dict:
+    """Gasto estimado em USD com IA, para a secao "Gastos com IA" da home do painel.
+
+    Mesma logica do comando `analise_gastos` (classificacao, por SearchJob.custo_estimado_usd)
+    somada ao gasto da extracao de metadados (por token, DocumentMetadata) — que o comando
+    original nao contava. Os dois usam os mesmos precos de settings.OPENAI_PRECO_*_POR_1M,
+    entao a soma e segura (nao mistura precos diferentes pro mesmo tipo de chamada).
+    """
+    jobs = SearchJob.objects.all()
+    com_custo = jobs.exclude(custo_estimado_usd=None)
+    total_buscas = jobs.count()
+    buscas_com_custo = com_custo.count()
+    buscas_sem_custo = total_buscas - buscas_com_custo
+
+    gasto_classificacao = com_custo.aggregate(total=Sum("custo_estimado_usd"))["total"] or Decimal("0")
+
+    tokens_class = Classification.objects.aggregate(tin=Sum("tokens_input"), tout=Sum("tokens_output"))
+    tokens_metadados = DocumentMetadata.objects.aggregate(tin=Sum("tokens_input"), tout=Sum("tokens_output"))
+
+    preco_input = Decimal(str(getattr(settings, "OPENAI_PRECO_INPUT_POR_1M", "0.75")))
+    preco_output = Decimal(str(getattr(settings, "OPENAI_PRECO_OUTPUT_POR_1M", "4.50")))
+    gasto_metadados = (
+        (Decimal(tokens_metadados["tin"] or 0) / Decimal(1_000_000)) * preco_input
+        + (Decimal(tokens_metadados["tout"] or 0) / Decimal(1_000_000)) * preco_output
+    ).quantize(Decimal("0.0001"))
+
+    gasto_total = (gasto_classificacao + gasto_metadados).quantize(Decimal("0.0001"))
+    custo_medio_busca = (
+        (gasto_classificacao / buscas_com_custo).quantize(Decimal("0.0001")) if buscas_com_custo else None
+    )
+
+    por_modelo = (
+        Classification.objects.exclude(modelo_ia="")
+        .values("modelo_ia")
+        .annotate(docs=Count("id"), tin=Sum("tokens_input"), tout=Sum("tokens_output"))
+        .order_by("-docs")
+    )
+
+    por_mes = []
+    acumulado = Decimal("0")
+    evolucao_qs = (
+        com_custo.annotate(mes=TruncMonth("created_at"))
+        .values("mes")
+        .annotate(buscas=Count("id"), gasto=Sum("custo_estimado_usd"))
+        .order_by("mes")
+    )
+    for row in evolucao_qs:
+        acumulado += row["gasto"] or Decimal("0")
+        por_mes.append({**row, "acumulado": acumulado})
+
+    return {
+        "gasto_total": gasto_total,
+        "gasto_classificacao": gasto_classificacao,
+        "gasto_metadados": gasto_metadados,
+        "total_buscas": total_buscas,
+        "buscas_com_custo": buscas_com_custo,
+        "buscas_sem_custo": buscas_sem_custo,
+        "custo_medio_busca": custo_medio_busca,
+        "tokens_class_in": tokens_class["tin"] or 0,
+        "tokens_class_out": tokens_class["tout"] or 0,
+        "tokens_metadados_in": tokens_metadados["tin"] or 0,
+        "tokens_metadados_out": tokens_metadados["tout"] or 0,
+        "gasto_por_modelo": por_modelo,
+        "gasto_por_mes": por_mes,
     }

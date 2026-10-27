@@ -72,6 +72,32 @@ window.IOMAT.copiarInformacoesDocumento = function (btn) {
   }
 };
 
+// Copia a citacao ABNT (texto simples, embutida via {{ citacao_abnt|json_script }}) para a
+// area de transferencia. Mais simples que copiarInformacoesDocumento porque e uma unica
+// string, sem tabela HTML/TSV — so precisa colar num texto corrido.
+window.IOMAT.copiarCitacaoDocumento = function (btn) {
+  var dataEl = document.getElementById("citacao-abnt");
+  if (!dataEl) return;
+  var texto;
+  try {
+    texto = JSON.parse(dataEl.textContent);
+  } catch (e) {
+    return;
+  }
+
+  function feedback(ok) {
+    if (!btn) return;
+    // usa o <span> do rotulo quando existir, para nao apagar o icone SVG que vem antes dele
+    // (btn.textContent destruiria os elementos filhos, nao so o texto).
+    var label = btn.querySelector("span") || btn;
+    var original = label.textContent;
+    label.textContent = ok ? "Copiado!" : "Falhou ao copiar";
+    setTimeout(function () { label.textContent = original; }, 1500);
+  }
+
+  navigator.clipboard.writeText(texto).then(function () { feedback(true); }, function () { feedback(false); });
+};
+
 (function () {
   "use strict";
 

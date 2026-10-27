@@ -441,3 +441,43 @@ def process_search_job(self, search_job_id: int) -> None:
         job.save(update_fields=[
             "status", "mensagem_erro", "finished_at", "fase_atual", "mensagem_progresso",
         ])
+
+
+@shared_task(name="core.gerar_metadados_documento")
+def gerar_metadados_documento(document_id: int, revisor_id: int) -> None:
+    """Gera DocumentMetadata em background para um documento recem aprovado/ressalva/super
+    relevante na fila de revisao (ver apps.reviews.views.review_document). Roda assincrona
+    para a aprovacao continuar instantanea mesmo dependendo de uma chamada de IA por tras.
+
+    Usa a chave/modelo de IA do proprio revisor que aprovou — mesma fonte de custo ja usada
+    quando a geracao e manual (botao "Gerar dados com IA") ou em lote (exportacao de busca).
+    Silenciosa em qualquer caso que nao seja "gerar com sucesso": documento removido, ja tem
+    metadata (idempotente — nao reprocessa), revisor sem chave configurada, ou falha da IA
+    (fica pendente, alguem pode gerar manualmente depois).
+    """
+    from apps.accounts.models import UserProfile
+    from apps.documents.views import _extrair_e_gravar_metadados
+
+    doc = Document.objects.filter(pk=document_id).first()
+    if doc is None or getattr(doc, "metadata", None) is not None:
+        return
+
+    profile = UserProfile.objects.filter(user_id=revisor_id).first()
+    if profile is None:
+        return
+    try:
+        api_key = profile.get_openai_key()
+    except Exception:  # noqa: BLE001 — FIELD_ENCRYPTION_KEY ausente/invalida derruba o decrypt
+        logger.exception("Nao foi possivel ler a chave de IA do revisor %s", revisor_id)
+        return
+    if not api_key or not profile.modelo_efetivo:
+        logger.info(
+            "Revisor %s sem chave/modelo de IA configurado; metadados do doc %s ficam pendentes.",
+            revisor_id, document_id,
+        )
+        return
+
+    try:
+        _extrair_e_gravar_metadados(doc, profile)
+    except Exception:  # noqa: BLE001
+        logger.exception("Falha ao gerar metadados em background do doc %s", document_id)
