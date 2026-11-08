@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load l10n %}
 {% block title %}Painel - IOMAT{% endblock %}
 {% block content %}
 <div style="display:flex; flex-direction:column; gap:20px;">
@@ -132,6 +133,228 @@
       {% endif %}
     </div>
   </div>
+
+  {# ---- Concordancia IA x humano (contexto: apps.dashboard.concordancia) ---- #}
+  {# localize off: em pt-br o Django escreveria 21,8 — no SVG a virgula separa dois numeros. #}
+  {% localize off %}
+  {% with c=concordancia %}
+  <section class="conc" id="concordancia" style="display:flex; flex-direction:column; gap:12px;">
+    <div>
+      <h2 style="font-size:15px; font-weight:600; color:var(--t-ink); margin:0;">Concordância IA × humano</h2>
+      <p style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
+        Por mês: em quantos documentos a decisão humana (relevante ou não) bateu com a da IA.
+        Pontos vazados têm menos de {{ c.amostra_minima }} avaliações. Escolha o gráfico ao lado.
+      </p>
+    </div>
+
+    <div class="conc-layout">
+      <div class="t-card conc-principal">
+        {% for g in c.graficos %}
+          <div class="conc-grafico" id="conc-painel-{{ g.slug }}" data-grafico="{{ g.slug }}"
+               role="tabpanel" aria-labelledby="conc-aba-{{ g.slug }}"
+               {% if g.slug != c.principal %}hidden{% endif %}>
+            <div style="display:flex; justify-content:space-between; align-items:baseline; gap:12px; flex-wrap:wrap;">
+              <p style="font-size:13px; font-weight:600; color:var(--t-ink); margin:0;">{{ g.titulo }}</p>
+              {% if g.n_total %}
+                <p class="t-mono" style="font-size:11px; color:var(--t-ink-2); margin:0;">
+                  <strong style="color:var(--t-ink);">{{ g.pct_total }}%</strong> no total · {{ g.ok_total }} de {{ g.n_total }}
+                </p>
+              {% endif %}
+            </div>
+            <p style="font-size:11px; color:var(--t-ink-3); margin:2px 0 8px;">{{ g.nota }}</p>
+
+            {% if g.pontos %}
+              <svg viewBox="{{ g.viewbox }}" role="img"
+                   aria-label="{{ g.titulo }}: concordância por mês, de 0 a 100%. Valores na tabela abaixo.">
+                <g class="conc-grade">
+                  {% for t in g.grade %}
+                    <line x1="{{ g.esq }}" x2="{{ g.dir_x }}" y1="{{ t.y }}" y2="{{ t.y }}"/>
+                    <text x="{{ g.esq|add:'-8' }}" y="{{ t.y }}" dy="3.5" text-anchor="end">{{ t.pct }}%</text>
+                  {% endfor %}
+                  {% for m in g.eixo_x %}
+                    <text x="{{ m.x }}" y="{{ g.base_y }}" dy="18" text-anchor="middle">{{ m.rotulo }}</text>
+                  {% endfor %}
+                </g>
+                <line class="conc-cross" x1="0" x2="0" y1="{{ g.topo }}" y2="{{ g.base_y }}" visibility="hidden"/>
+                {% for trecho in g.linhas %}
+                  <polyline class="conc-linha" points="{{ trecho }}"/>
+                {% endfor %}
+                {% for p in g.pontos %}
+                  <circle class="conc-ponto{% if p.pequeno %} conc-ponto--pequeno{% endif %}" cx="{{ p.x }}" cy="{{ p.y }}" r="4.5"/>
+                {% endfor %}
+                <text class="conc-rotulo-fim" x="{{ g.ultimo.x }}" y="{{ g.ultimo.y }}" dx="10" dy="4">{{ g.ultimo.pct }}%</text>
+                {% for p in g.pontos %}
+                  <rect class="conc-hit" x="{{ p.hit_x }}" y="{{ g.topo }}" width="{{ p.hit_w }}" height="{{ g.altura }}"
+                        tabindex="0" role="img"
+                        aria-label="{{ p.rotulo_extenso }}: {{ p.pct }}%, {{ p.ok }} de {{ p.n }} concordaram{% if p.pequeno %}, amostra pequena{% endif %}"
+                        data-x="{{ p.x }}" data-y="{{ p.y }}" data-mes="{{ p.rotulo_extenso }}" data-pct="{{ p.pct }}"
+                        data-ok="{{ p.ok }}" data-n="{{ p.n }}" data-pequeno="{% if p.pequeno %}1{% endif %}"/>
+                {% endfor %}
+              </svg>
+
+              <table class="t-table" style="margin-top:8px;">
+                <thead>
+                  <tr><th>Mês</th><th class="num">Avaliados</th><th class="num">Concordaram</th><th class="num">%</th></tr>
+                </thead>
+                <tbody>
+                  {% for p in g.pontos %}
+                    <tr>
+                      <td class="t-mono" style="font-size:11px;">{{ p.rotulo }}</td>
+                      <td class="num t-mono" style="font-size:11px;">{{ p.n }}</td>
+                      <td class="num t-mono" style="font-size:11px;">{{ p.ok }}</td>
+                      <td class="num t-mono" style="font-size:11px;">
+                        {{ p.pct }}%{% if p.pequeno %} <span style="color:var(--t-ink-3);">(amostra pequena)</span>{% endif %}
+                      </td>
+                    </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            {% else %}
+              <div style="padding:32px 16px; text-align:center; font-size:12px; color:var(--t-ink-3);">
+                {% if g.modalidade == "cega" %}
+                  Sem dados ainda: faça uma sessão em
+                  <a href="{% url 'validations:config' %}" style="color:var(--t-accent);">Validação</a>.
+                {% else %}
+                  Nenhuma revisão com classificação da IA para comparar ainda.
+                {% endif %}
+              </div>
+            {% endif %}
+          </div>
+        {% endfor %}
+        <div class="conc-tooltip" hidden></div>
+      </div>
+
+      <div class="conc-cartoes" role="tablist" aria-label="Gráficos de concordância">
+        {% for g in c.graficos %}
+          <button type="button" class="conc-cartao" id="conc-aba-{{ g.slug }}" role="tab"
+                  data-grafico="{{ g.slug }}" aria-controls="conc-painel-{{ g.slug }}"
+                  aria-selected="{% if g.slug == c.principal %}true{% else %}false{% endif %}">
+            <span style="font-size:12px; font-weight:600;">{{ g.titulo }}</span>
+            {% if g.n_total %}
+              <svg viewBox="{{ g.mini_viewbox }}" aria-hidden="true" class="conc-mini">
+                {% for trecho in g.mini_linhas %}<polyline class="conc-linha" points="{{ trecho }}"/>{% endfor %}
+                <circle class="conc-ponto" cx="{{ g.mini_fim.x }}" cy="{{ g.mini_fim.y }}" r="2.5"/>
+              </svg>
+              <span class="t-mono" style="font-size:10px; color:var(--t-ink-2);">{{ g.pct_total }}% · n={{ g.n_total }}</span>
+            {% else %}
+              <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">sem dados ainda</span>
+            {% endif %}
+          </button>
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+  {% endwith %}
+  {% endlocalize %}
+
+  <style>
+    /* Linha no azul de destaque do tema; no escuro, um passo validado para a superficie escura
+       (--t-accent escuro, #6b92f5, fica fora da faixa de luminosidade para series). */
+    .conc { --conc-linha: var(--t-accent); }
+    [data-theme="dark"] .conc { --conc-linha: #6089ef; }
+    .conc-layout { display:grid; grid-template-columns: minmax(0, 1fr) 220px; gap:12px; align-items:start; }
+    .conc-principal { padding:14px; position:relative; }
+    .conc-principal svg { display:block; width:100%; height:auto; overflow:visible; }
+    .conc-grade line { stroke: var(--t-rule); stroke-width:1; }
+    .conc-grade text { fill: var(--t-ink-3); font-size:10px; font-family: inherit; }
+    .conc-cross { stroke: var(--t-rule-2); stroke-width:1; }
+    .conc-linha { fill:none; stroke: var(--conc-linha); stroke-width:2; stroke-linejoin:round; stroke-linecap:round; }
+    .conc-ponto { fill: var(--conc-linha); stroke: var(--t-surface); stroke-width:2; }
+    .conc-ponto--pequeno { fill: var(--t-surface); stroke: var(--conc-linha); }
+    .conc-rotulo-fim { fill: var(--t-ink-2); font-size:11px; font-weight:600; }
+    .conc-hit { fill: transparent; cursor: crosshair; outline:none; }
+    .conc-hit:focus-visible { stroke: var(--t-ink-3); stroke-width:1; stroke-dasharray:none; }
+    .conc-tooltip { position:absolute; z-index:5; pointer-events:none; min-width:160px;
+                    background: var(--t-surface); border:1px solid var(--t-rule-2); border-radius:6px;
+                    padding:8px 10px; font-size:11px; color: var(--t-ink-2);
+                    box-shadow: 0 4px 16px rgba(0,0,0,0.12); }
+    .conc-tooltip strong { display:block; font-size:14px; color: var(--t-ink); }
+    .conc-cartoes { display:flex; flex-direction:column; gap:8px; }
+    .conc-cartao { display:flex; flex-direction:column; align-items:flex-start; gap:4px; text-align:left;
+                   padding:8px 10px; border:1px solid var(--t-rule); border-radius:6px; cursor:pointer;
+                   background: var(--t-surface); color: var(--t-ink); font: inherit; }
+    .conc-cartao:hover { border-color: var(--t-rule-2); }
+    .conc-cartao[aria-selected="true"] { border-color: var(--conc-linha); box-shadow: inset 3px 0 0 var(--conc-linha); }
+    .conc-mini { width:120px; height:36px; overflow:visible; }
+    @media (max-width: 900px) {
+      .conc-layout { grid-template-columns: minmax(0, 1fr); }
+      .conc-cartoes { flex-direction:row; overflow-x:auto; padding-bottom:4px; }
+      .conc-cartao { flex: 0 0 180px; }
+    }
+  </style>
+
+  <script>
+  (function () {
+    var raiz = document.getElementById("concordancia");
+    if (!raiz) return;
+    var caixa = raiz.querySelector(".conc-principal");
+    var tip = raiz.querySelector(".conc-tooltip");
+
+    function mostrarGrafico(slug, atualizarEndereco) {
+      var painel = raiz.querySelector('.conc-grafico[data-grafico="' + slug + '"]');
+      if (!painel) return false;
+      raiz.querySelectorAll(".conc-grafico").forEach(function (g) { g.hidden = g !== painel; });
+      raiz.querySelectorAll(".conc-cartao").forEach(function (b) {
+        b.setAttribute("aria-selected", b.dataset.grafico === slug ? "true" : "false");
+      });
+      if (atualizarEndereco) history.replaceState(null, "", "#concordancia=" + slug);
+      esconderTip();
+      return true;
+    }
+
+    raiz.querySelectorAll(".conc-cartao").forEach(function (botao) {
+      botao.addEventListener("click", function () { mostrarGrafico(botao.dataset.grafico, true); });
+    });
+
+    // /app/#concordancia=<slug> abre direto no grafico escolhido (link compartilhavel).
+    var pedido = location.hash.match(/^#concordancia=([\w-]+)$/);
+    if (pedido && mostrarGrafico(pedido[1], false)) raiz.scrollIntoView();
+
+    function linha(texto) {
+      var div = document.createElement("div");
+      div.textContent = texto;
+      return div;
+    }
+
+    function mostrarTip(alvo) {
+      var svg = alvo.ownerSVGElement;
+      var cruz = svg.querySelector(".conc-cross");
+      cruz.setAttribute("x1", alvo.dataset.x);
+      cruz.setAttribute("x2", alvo.dataset.x);
+      cruz.setAttribute("visibility", "visible");
+
+      var forte = document.createElement("strong");
+      forte.textContent = alvo.dataset.pct + "%";
+      tip.replaceChildren(
+        forte,
+        linha(alvo.dataset.mes),
+        linha(alvo.dataset.ok + " de " + alvo.dataset.n + " concordaram")
+      );
+      if (alvo.dataset.pequeno) tip.appendChild(linha("amostra pequena (menos de {{ concordancia.amostra_minima }})"));
+
+      var area = caixa.getBoundingClientRect();
+      var desenho = svg.getBoundingClientRect();
+      var escala = desenho.width / svg.viewBox.baseVal.width;
+      tip.hidden = false;
+      var esquerda = desenho.left - area.left + alvo.dataset.x * escala + 14;
+      if (esquerda + tip.offsetWidth > area.width - 8) esquerda -= tip.offsetWidth + 28;
+      tip.style.left = Math.max(8, esquerda) + "px";
+      tip.style.top = Math.max(8, desenho.top - area.top + alvo.dataset.y * escala - tip.offsetHeight / 2) + "px";
+    }
+
+    function esconderTip() {
+      tip.hidden = true;
+      raiz.querySelectorAll(".conc-cross").forEach(function (c) { c.setAttribute("visibility", "hidden"); });
+    }
+
+    raiz.querySelectorAll(".conc-hit").forEach(function (alvo) {
+      alvo.addEventListener("pointerenter", function () { mostrarTip(alvo); });
+      alvo.addEventListener("focus", function () { mostrarTip(alvo); });
+      alvo.addEventListener("pointerleave", esconderTip);
+      alvo.addEventListener("blur", esconderTip);
+    });
+  })();
+  </script>
 
   {# ---- Gastos com IA (classificacao + extracao de metadados) ---- #}
   <div style="display:flex; flex-direction:column; gap:16px;">

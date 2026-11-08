@@ -12,6 +12,8 @@ from apps.reviews.models import Review
 from apps.reviews.queries import fila_pendentes_qs
 from apps.searches.models import SearchJob
 
+from .concordancia import montar_concordancia
+
 
 @login_required
 @never_cache
@@ -46,6 +48,7 @@ def home(request):
         "heatmap": heatmap,
     }
     ctx.update(_metricas_gasto())
+    ctx["concordancia"] = montar_concordancia()
     return render(request, "dashboard/home.html", ctx)
 
 
