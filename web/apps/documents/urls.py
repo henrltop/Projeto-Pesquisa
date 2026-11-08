@@ -11,6 +11,7 @@ urlpatterns = [
     path("exportar/", views.exportar_busca, name="exportar"),
     path("exportar/gerar/", views.exportar_gerar, name="exportar_gerar"),
     path("exportar/csv/", views.exportar_csv, name="exportar_csv"),
+    path("exportar/fichas/", views.exportar_fichas, name="exportar_fichas"),
     path("<int:pk>/", views.document_detail, name="detail"),
     path("<int:pk>/contexto/<int:pagina>/", views.document_contexto_pdf, name="contexto_pdf"),
     path("<int:pk>/pagina/<int:pagina>/pdf/", views.document_pagina_pdf, name="pagina_pdf"),

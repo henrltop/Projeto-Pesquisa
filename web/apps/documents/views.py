@@ -7,10 +7,14 @@ from django.contrib.auth.decorators import login_required
 from django.core.paginator import Paginator
 from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
+from django.templatetags.static import static
 from django.urls import reverse
+from django.utils.safestring import mark_safe
+from django.utils.text import slugify
 from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_http_methods
 
+from apps.core.links import descricao_curta, url_absoluta
 from apps.core.openai_client import OpenAIMetadataExtractor
 from apps.reviews.forms import panel_context
 from apps.searches.models import SearchJob
@@ -22,8 +26,14 @@ from .forms import (
     dados_exportacao,
     metadata_panel_context,
 )
+from .fichas import gerar_fichas_docx
 from .models import Classification, Document, DocumentMetadata
-from .queries import documentos_aprovados_da_busca, documentos_filtrados_qs
+from .qr import qr_svg
+from .queries import (
+    documentos_aprovados_da_busca,
+    documentos_aprovados_das_buscas,
+    documentos_filtrados_qs,
+)
 
 logger = logging.getLogger(__name__)
 
@@ -190,12 +200,24 @@ def _document_detail_publico(request, doc: "Document"):
         raise Http404("Documento não disponível publicamente.")
     classificacoes = list(doc.classificacoes.all().order_by("-created_at"))
     metadata = doc.metadata
+    url_publica = doc.url_publica(request)
     ctx = {
         "doc": doc,
         "paginas_ato": _paginas_do_ato(doc, classificacoes),
         "tipo_ato": metadata.tipo_ato,
         "resumo": metadata.resumo_verbete,
         "citacao_abnt": _citacao_abnt(doc, metadata, request=request),
+        "url_publica": url_publica,
+        # SVG gerado pelo segno a partir da propria URL do documento — sem entrada do usuario.
+        "qr_svg": mark_safe(qr_svg(url_publica)),  # noqa: S308
+        # Cartao de previa ao compartilhar o link — so campos que a pagina ja mostra.
+        "og": {
+            "type": "article",
+            "title": metadata.numero_identificacao.strip() or metadata.tipo_ato.strip() or doc.nome_edicao,
+            "description": descricao_curta(metadata.resumo_verbete),
+            "url": url_publica,
+            "image": url_absoluta(static("img/logo-ifmt.png"), request),
+        },
     }
     return render(request, "documents/detail_publico.html", ctx)
 
@@ -383,48 +405,102 @@ def salvar_metadados(request, pk: int):
 
 
 # ---------------------------------------------------------------------------
-# Exportacao da planilha de uma busca (documentos aprovados na revisao humana)
+# Exportacao de uma ou mais buscas (documentos aprovados na revisao humana)
 # ---------------------------------------------------------------------------
 
 _SESSAO_FALHAS = "export_metadados_falhas"
 
 
-def _busca_da_query(request) -> SearchJob:
-    """A exportacao so existe no contexto de UMA busca — sem ?busca=N nao ha o que exportar."""
-    busca_id = (request.GET.get("busca") or "").strip()
-    if not busca_id.isdigit():
-        raise Http404("A exportacao exige o filtro de uma busca especifica.")
-    return get_object_or_404(SearchJob, pk=int(busca_id))
+def _buscas_da_query(request) -> list[SearchJob]:
+    """Buscas da exportacao: ?busca=3 ou ?busca=3&busca=4 (tambem aceita ?busca=3,4).
+
+    Lista vazia quando nao veio nenhuma — quem chama decide (a tela mostra o seletor; a
+    geracao e os downloads dao 404). Id de busca inexistente da 404.
+    """
+    ids: list[int] = []
+    for chunk in request.GET.getlist("busca"):
+        ids += [int(x) for x in chunk.split(",") if x.strip().isdigit()]
+    ids = sorted(set(ids))
+    buscas = list(SearchJob.objects.filter(pk__in=ids).order_by("pk"))
+    if len(buscas) != len(ids):
+        raise Http404("Busca não encontrada.")
+    return buscas
 
 
-def _ids_com_falha(request, busca_id: int) -> set[int]:
-    """Documentos que ja falharam nesta sessao.
+def _buscas_obrigatorias(request) -> list[SearchJob]:
+    buscas = _buscas_da_query(request)
+    if not buscas:
+        raise Http404("A exportacao exige ao menos uma busca (?busca=N).")
+    return buscas
+
+
+def _query_buscas(buscas) -> str:
+    """'busca=3&busca=4' — repassado aos links de geracao, CSV e fichas do painel."""
+    return urlencode([("busca", b.pk) for b in buscas])
+
+
+def _ids_com_falha(request, buscas) -> set[int]:
+    """Documentos que ja falharam nesta sessao, em qualquer uma das buscas.
 
     Sem isso o loop do HTMX escolheria eternamente o mesmo documento pendente: ele falha,
     continua sem metadata, volta a ser "o proximo" — e a tela gira pra sempre gastando IA.
     """
-    return set(request.session.get(_SESSAO_FALHAS, {}).get(str(busca_id), []))
-
-
-def _marcar_falha(request, busca_id: int, doc_id: int) -> None:
     todas = request.session.get(_SESSAO_FALHAS, {})
-    ids = set(todas.get(str(busca_id), []))
-    ids.add(doc_id)
-    todas[str(busca_id)] = sorted(ids)
+    return {doc_id for busca in buscas for doc_id in todas.get(str(busca.pk), [])}
+
+
+def _marcar_falha(request, buscas, doc_id: int) -> None:
+    """Marca em cada busca da exportacao: a falha continua valendo se a pessoa voltar a
+    exportar uma delas sozinha."""
+    todas = request.session.get(_SESSAO_FALHAS, {})
+    for busca in buscas:
+        ids = set(todas.get(str(busca.pk), []))
+        ids.add(doc_id)
+        todas[str(busca.pk)] = sorted(ids)
     request.session[_SESSAO_FALHAS] = todas
     request.session.modified = True
 
 
-def _estado_exportacao(request, busca: SearchJob) -> dict:
+# Campos da ficha exportada (apps.documents.fichas) que, vazios, deixam a ficha incompleta.
+_CAMPOS_FICHA = (
+    ("tipo_ato", "tipo"),
+    ("numero_identificacao", "número"),
+    ("data_emissao", "data"),
+    ("ente_emissor", "ente emissor"),
+    ("local_emissao", "local"),
+    ("ementa", "ementa"),
+)
+
+
+def _incompletos(docs) -> list[dict]:
+    """Documentos com metadata mas com campos da ficha vazios — aviso antes do download,
+    para completar a mao no painel de metadados antes de ir para o livro."""
+    incompletos = []
+    for doc in docs:
+        metadata = getattr(doc, "metadata", None)
+        if metadata is None:
+            continue
+        faltam = [rotulo for campo, rotulo in _CAMPOS_FICHA if not (getattr(metadata, campo) or "").strip()]
+        if faltam:
+            incompletos.append({"doc": doc, "faltam": faltam})
+    return incompletos
+
+
+def _estado_exportacao(request, buscas) -> dict:
     """Contexto do painel de progresso: quantos aprovados, quantos ja tem metadados, qual o proximo."""
-    docs = list(documentos_aprovados_da_busca(busca.pk))
-    falhas = _ids_com_falha(request, busca.pk)
+    docs = list(documentos_aprovados_das_buscas([b.pk for b in buscas]))
+    falhas = _ids_com_falha(request, buscas)
     sem_metadata = [d for d in docs if getattr(d, "metadata", None) is None]
     pendentes = [d for d in sem_metadata if d.pk not in falhas]
     com_falha = [d for d in sem_metadata if d.pk in falhas]
     prontos = len(docs) - len(sem_metadata)
+    # So conta as fichas quando a fila terminou (e quando o botao aparece): evita uma
+    # consulta de review_final por documento a cada passo do loop HTMX de geracao.
+    fichas = sum(1 for d in docs if _documento_eh_publico(d)) if not pendentes else 0
     return {
-        "busca": busca,
+        "buscas": buscas,
+        "varias_buscas": len(buscas) > 1,
+        "query_buscas": _query_buscas(buscas),
         "total": len(docs),
         "prontos": prontos,
         "restantes": len(pendentes),
@@ -432,15 +508,36 @@ def _estado_exportacao(request, busca: SearchJob) -> dict:
         "proximo": pendentes[0] if pendentes else None,
         "pct": round(prontos * 100 / len(docs)) if docs else 0,
         "colunas": len(COLUNAS_EXPORTACAO),
+        "fichas": fichas,
+        "sem_ficha": len(docs) - fichas,
+        # Mesmo motivo das fichas: so quando a fila terminou e o download aparece.
+        "incompletos": _incompletos(docs) if not pendentes else [],
     }
+
+
+def _seletor_buscas(request) -> dict:
+    """Contexto do seletor (exportar sem ?busca=): buscas com ao menos um aprovado.
+
+    ?marcar=N deixa buscas ja marcadas — vem do link "adicionar outras buscas".
+    """
+    marcadas = {int(x) for x in request.GET.getlist("marcar") if x.isdigit()}
+    opcoes = []
+    for busca in SearchJob.objects.order_by("-pk"):
+        aprovados = documentos_aprovados_da_busca(busca.pk).count()
+        if aprovados:
+            opcoes.append({"busca": busca, "aprovados": aprovados, "marcada": busca.pk in marcadas})
+    return {"opcoes": opcoes}
 
 
 @login_required
 @never_cache
 def exportar_busca(request):
-    """Tela que gera os metadados faltantes dos aprovados e entrega o CSV da planilha."""
-    busca = _busca_da_query(request)
-    return render(request, "documents/exportar.html", _estado_exportacao(request, busca))
+    """Tela que gera os metadados faltantes dos aprovados de uma ou mais buscas e entrega
+    o CSV e as fichas. Sem ?busca=, mostra o seletor de buscas."""
+    buscas = _buscas_da_query(request)
+    if not buscas:
+        return render(request, "documents/exportar_selecionar.html", _seletor_buscas(request))
+    return render(request, "documents/exportar.html", _estado_exportacao(request, buscas))
 
 
 @login_required
@@ -452,8 +549,8 @@ def exportar_gerar(request):
     requisicao carrega uma unica chamada de IA. Gerar os N documentos numa tacada so estouraria
     o timeout do Gunicorn em producao (58 documentos na maior busca).
     """
-    busca = _busca_da_query(request)
-    estado = _estado_exportacao(request, busca)
+    buscas = _buscas_obrigatorias(request)
+    estado = _estado_exportacao(request, buscas)
     doc = estado["proximo"]
     if doc is None:
         return render(request, "_partials/_export_progress.html", estado)
@@ -472,31 +569,75 @@ def exportar_gerar(request):
     try:
         _extrair_e_gravar_metadados(doc, profile)
     except Exception:  # noqa: BLE001
-        logger.exception("Falha ao gerar metadados do doc %s (exportacao da busca %s)", doc.pk, busca.pk)
-        _marcar_falha(request, busca.pk, doc.pk)
+        logger.exception(
+            "Falha ao gerar metadados do doc %s (exportacao das buscas %s)",
+            doc.pk, [b.pk for b in buscas],
+        )
+        _marcar_falha(request, buscas, doc.pk)
 
-    return render(request, "_partials/_export_progress.html", _estado_exportacao(request, busca))
+    return render(request, "_partials/_export_progress.html", _estado_exportacao(request, buscas))
+
+
+def _prefixo_arquivo(buscas) -> str:
+    """'busca-4' para uma busca; 'buscas-3-4' para varias."""
+    if len(buscas) == 1:
+        return f"busca-{buscas[0].pk}"
+    return "buscas-" + "-".join(str(b.pk) for b in buscas)
 
 
 @login_required
 def exportar_csv(request):
-    """CSV com as 14 colunas dos aprovados da busca, um documento por linha.
+    """CSV com as 14 colunas dos aprovados das buscas, um documento por linha.
 
     Delimitador ';' e BOM UTF-8 porque e o que o Excel em pt-BR abre com as colunas ja
     separadas (com ',' ele joga a linha inteira numa celula so). Quebras de linha viram
     espaco, como no botao "Copiar Informacoes" de um documento.
     """
-    busca = _busca_da_query(request)
+    buscas = _buscas_obrigatorias(request)
 
     resposta = HttpResponse(content_type="text/csv; charset=utf-8")
-    resposta["Content-Disposition"] = f'attachment; filename="busca-{busca.pk}-aprovados.csv"'
-    resposta.write("\ufeff")
+    resposta["Content-Disposition"] = f'attachment; filename="{_prefixo_arquivo(buscas)}-aprovados.csv"'
+    resposta.write("﻿")
 
     writer = csv.writer(resposta, delimiter=";", quoting=csv.QUOTE_ALL, lineterminator="\r\n")
     writer.writerow(COLUNAS_EXPORTACAO)
-    for doc in documentos_aprovados_da_busca(busca.pk):
+    for doc in documentos_aprovados_das_buscas([b.pk for b in buscas]):
         linha = dados_exportacao(doc, request=request)
         if linha is None:  # defensivo: a query ja filtra por review aprovada
             continue
         writer.writerow([" ".join(str(v or "").split()) for v in linha])
+    return resposta
+
+
+def _nome_arquivo_fichas(buscas) -> str:
+    """Uma busca: 'busca-4-formacao_profissional-fichas.docx' (termo sem acentos, '_' no
+    lugar de espaco). Varias: 'buscas-3-4-fichas.docx' (so os numeros, para o nome nao
+    crescer sem limite)."""
+    if len(buscas) == 1:
+        nome = slugify(buscas[0].termo).replace("-", "_")[:60].strip("_")
+        if nome:
+            return f"{_prefixo_arquivo(buscas)}-{nome}-fichas.docx"
+    return f"{_prefixo_arquivo(buscas)}-fichas.docx"
+
+
+@login_required
+def exportar_fichas(request):
+    """DOCX com uma ficha por pagina para a diagramacao do livro (ver apps.documents.fichas).
+
+    So entram os aprovados que ja tem pagina publica (_documento_eh_publico): o livro cita
+    a URL de cada ficha, que nao pode dar 404 para o leitor.
+    """
+    buscas = _buscas_obrigatorias(request)
+    docs = [d for d in documentos_aprovados_das_buscas([b.pk for b in buscas]) if _documento_eh_publico(d)]
+    if len(buscas) == 1:
+        b = buscas[0]
+        titulo = f'Fichas dos documentos — Busca #{b.pk}: "{b.termo}" ({b.ano_inicio}–{b.ano_fim})'
+    else:
+        descricoes = ", ".join(f'#{b.pk} "{b.termo}" ({b.ano_inicio}–{b.ano_fim})' for b in buscas)
+        titulo = f"Fichas dos documentos — Buscas {descricoes}"
+    resposta = HttpResponse(
+        gerar_fichas_docx(docs, titulo=titulo, request=request),
+        content_type="application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    )
+    resposta["Content-Disposition"] = f'attachment; filename="{_nome_arquivo_fichas(buscas)}"'
     return resposta

@@ -91,16 +91,22 @@ def vizinhos_na_lista(doc_id: int, filtros: dict) -> tuple[int | None, int | Non
 
 
 def documentos_aprovados_da_busca(busca_id: int) -> QuerySet[Document]:
-    """Documentos de uma busca aprovados na revisao humana (Review.RELEVANTES).
+    """Documentos de uma busca aprovados na revisao humana — ver documentos_aprovados_das_buscas."""
+    return documentos_aprovados_das_buscas([busca_id])
 
-    Usado pela exportacao da planilha (documents/exportar.html). A ordem aqui e
-    cronologica (ano/edicao/pagina), nao a da lista na tela (-primeiro_visto_em):
-    numa planilha de pesquisa o util e seguir a ordem de publicacao.
+
+def documentos_aprovados_das_buscas(busca_ids) -> QuerySet[Document]:
+    """Documentos de uma ou mais buscas aprovados na revisao humana (Review.RELEVANTES).
+
+    Usado pela exportacao (documents/exportar.html). Documento presente em mais de uma
+    busca sai uma vez so (distinct). A ordem e cronologica (ano/edicao/pagina), misturando
+    as buscas, nao a da lista na tela (-primeiro_visto_em): numa planilha de pesquisa o
+    util e seguir a ordem de publicacao.
     """
     return (
         Document.objects
         .filter(
-            classificacoes__search_job_id=busca_id,
+            classificacoes__search_job_id__in=list(busca_ids),
             reviews__decisao__in=Review.RELEVANTES,
         )
         .distinct()

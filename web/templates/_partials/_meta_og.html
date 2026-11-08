@@ -1,0 +1,19 @@
+{% comment %}
+Meta tags de compartilhamento (Open Graph / Twitter) das paginas publicas.
+Espera `og` com: title, description (ja cortada — apps.core.links.descricao_curta), url,
+image (URLs absolutas — apps.core.links.url_absoluta).
+So use com campos que a propria pagina publica ja mostra: e o cartao de previa no
+WhatsApp/Telegram/e-mail, visivel para qualquer um.
+{% endcomment %}
+<meta name="description" content="{{ og.description }}">
+<meta property="og:type" content="{{ og.type|default:'website' }}">
+<meta property="og:site_name" content="Lex · IFMT">
+<meta property="og:locale" content="pt_BR">
+<meta property="og:title" content="{{ og.title }}">
+<meta property="og:description" content="{{ og.description }}">
+<meta property="og:url" content="{{ og.url }}">
+<meta property="og:image" content="{{ og.image }}">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="{{ og.title }}">
+<meta name="twitter:description" content="{{ og.description }}">
+<meta name="twitter:image" content="{{ og.image }}">

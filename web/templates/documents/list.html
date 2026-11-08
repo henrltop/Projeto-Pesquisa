@@ -10,7 +10,7 @@
         páginas do Diário Oficial de MT já processadas
       </p>
     </div>
-    {# So faz sentido dentro de UMA busca: a planilha e por busca (ver documents:exportar). #}
+    {# Atalho para exportar a busca filtrada; varias buscas: documents:exportar sem ?busca= (seletor). #}
     {% if busca_obj %}
       <a class="t-btn t-btn-primary" style="font-size:11px; white-space:nowrap;"
          href="{% url 'documents:exportar' %}?busca={{ busca_obj.id }}">

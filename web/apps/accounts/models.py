@@ -3,7 +3,7 @@ from django.db import models
 
 from . import crypto
 
-MODELO_OPENAI_PADRAO = "gpt-5.4-mini"
+MODELO_OPENAI_PADRAO = "gpt-6-luna"
 
 
 class UserProfile(models.Model):

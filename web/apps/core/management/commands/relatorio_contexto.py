@@ -14,11 +14,7 @@ from django.core.management.base import BaseCommand
 
 from apps.documents.models import Classification, Document
 from apps.reviews.models import Review
-
-try:
-    from apps.validations.models import ValidationItem
-except Exception:  # noqa: BLE001
-    ValidationItem = None
+from apps.validations.models import BlindItem
 
 
 def bin_ia(classe: str) -> str:
@@ -45,11 +41,13 @@ class Command(BaseCommand):
             .order_by("ano", "edicao_id", "pagina")
         )
 
-        # ground truth humano: prioriza ValidationItem (snapshot), senao Review
+        # ground truth humano: prioriza a validacao cega (BlindItem), senao Review
         humano_por_doc: dict[int, str] = {}
-        if ValidationItem is not None:
-            for it in ValidationItem.objects.exclude(decisao_humana="").order_by("created_at"):
-                humano_por_doc[it.document_id] = it.decisao_humana
+        for it in (
+            BlindItem.objects.exclude(decisao_humana=None).exclude(decisao_humana="")
+            .order_by("created_at")
+        ):
+            humano_por_doc[it.document_id] = it.decisao_humana
         for r in Review.objects.order_by("created_at"):
             humano_por_doc.setdefault(r.document_id, r.decisao)
 
