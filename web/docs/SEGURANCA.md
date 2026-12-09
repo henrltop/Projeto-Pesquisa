@@ -81,4 +81,6 @@ DJANGO_SECRET_KEY=$(python -c "import secrets; print(secrets.token_urlsafe(50))"
 FIELD_ENCRYPTION_KEY=$(python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())") \
 DJANGO_ALLOWED_HOSTS=exemplo.edu.br \
 python manage.py check --deploy --settings=config.settings.prod
+
+python manage.py test --settings=config.settings.test   # suite automatizada (sem rede, sem custo)
 ```
