@@ -364,16 +364,19 @@
       <div class="kpi-cell">
         <div class="kpi-label">Gasto total estimado</div>
         <div class="kpi-value">US$ {{ gasto_total|floatformat:4 }}</div>
+        {% if gasto_total_brl is not None %}<div class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin-top:4px;">{% if gasto_total_brl %}≈ R$ {{ gasto_total_brl|floatformat:2 }}{% else %}-{% endif %}</div>{% endif %}
         <div class="kpi-sub">classificação + metadados</div>
       </div>
       <div class="kpi-cell">
         <div class="kpi-label">Gasto com classificação</div>
         <div class="kpi-value">US$ {{ gasto_classificacao|floatformat:4 }}</div>
+        {% if gasto_classificacao_brl is not None %}<div class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin-top:4px;">{% if gasto_classificacao_brl %}≈ R$ {{ gasto_classificacao_brl|floatformat:2 }}{% else %}-{% endif %}</div>{% endif %}
         <div class="kpi-sub">{{ tokens_class_in }} + {{ tokens_class_out }} tokens</div>
       </div>
       <div class="kpi-cell">
         <div class="kpi-label">Gasto com metadados</div>
         <div class="kpi-value">US$ {{ gasto_metadados|floatformat:4 }}</div>
+        {% if gasto_metadados_brl is not None %}<div class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin-top:4px;">{% if gasto_metadados_brl %}≈ R$ {{ gasto_metadados_brl|floatformat:2 }}{% else %}-{% endif %}</div>{% endif %}
         <div class="kpi-sub">{{ tokens_metadados_in }} + {{ tokens_metadados_out }} tokens</div>
       </div>
       <div class="kpi-cell">
@@ -381,9 +384,15 @@
         <div class="kpi-value">
           {% if custo_medio_busca %}US$ {{ custo_medio_busca|floatformat:4 }}{% else %}—{% endif %}
         </div>
+        {% if custo_medio_busca_brl is not None %}<div class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin-top:4px;">{% if custo_medio_busca_brl %}≈ R$ {{ custo_medio_busca_brl|floatformat:2 }}{% else %}-{% endif %}</div>{% endif %}
         <div class="kpi-sub">{{ buscas_com_custo }} de {{ total_buscas }} com custo rastreado</div>
       </div>
     </div>
+    {% if cotacao %}
+      <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:-8px 0 0;">
+        Valores em reais aproximados: US$ 1 = R$ {{ cotacao.valor|floatformat:4 }} ({{ cotacao.fonte }}).
+      </p>
+    {% endif %}
 
     <div style="display:grid; grid-template-columns: minmax(0, 1fr) minmax(260px, 1fr); gap:16px;">
 
@@ -403,8 +412,14 @@
                 <tr>
                   <td class="t-mono" style="font-size:11px;">{{ m.mes|date:"Y-m" }}</td>
                   <td class="num t-mono" style="font-size:11px;">{{ m.buscas }}</td>
-                  <td class="num t-mono" style="font-size:11px;">US$ {{ m.gasto|floatformat:4 }}</td>
-                  <td class="num t-mono" style="font-size:11px; color:var(--t-ink-3);">US$ {{ m.acumulado|floatformat:4 }}</td>
+                  <td class="num t-mono" style="font-size:11px;">
+                    US$ {{ m.gasto|floatformat:4 }}
+                    {% if m.gasto_brl is not None %}<span style="display:block; font-size:9px; color:var(--t-ink-3);">{% if m.gasto_brl %}≈ R$ {{ m.gasto_brl|floatformat:2 }}{% else %}-{% endif %}</span>{% endif %}
+                  </td>
+                  <td class="num t-mono" style="font-size:11px; color:var(--t-ink-3);">
+                    US$ {{ m.acumulado|floatformat:4 }}
+                    {% if m.acumulado_brl is not None %}<span style="display:block; font-size:9px;">{% if m.acumulado_brl %}≈ R$ {{ m.acumulado_brl|floatformat:2 }}{% else %}-{% endif %}</span>{% endif %}
+                  </td>
                 </tr>
               {% endfor %}
             </tbody>
@@ -419,15 +434,27 @@
       {# ---- Gasto por modelo de IA ---- #}
       <div class="t-card">
         <p class="t-mono" style="font-size:10px; letter-spacing:0.08em; text-transform:uppercase;
-                                  color:var(--t-ink-3); margin:0 0 12px;">Tokens por modelo de IA (classificação)</p>
+                                  color:var(--t-ink-3); margin:0 0 12px;">Gasto por modelo de IA (classificação + metadados)</p>
         {% if gasto_por_modelo %}
           <ul style="list-style:none; padding:0; margin:0; display:flex; flex-direction:column; gap:8px;">
             {% for m in gasto_por_modelo %}
               <li style="display:flex; justify-content:space-between; align-items:center; gap:8px;
                          padding:6px 0; border-bottom:1px solid var(--t-rule);">
-                <span style="font-size:12px; color:var(--t-ink-2);">{{ m.modelo_ia }}</span>
-                <span class="t-mono" style="font-size:10px; color:var(--t-ink-3);">
-                  {{ m.docs }} doc{{ m.docs|pluralize }} · {{ m.tin }}+{{ m.tout }} tok
+                <span style="font-size:12px; color:var(--t-ink-2);">
+                  {{ m.modelo_ia }}
+                  <span class="t-mono" style="display:block; font-size:10px; color:var(--t-ink-3);">
+                    {% if m.classificacoes %}{{ m.classificacoes }} classific.{% endif %}{% if m.classificacoes and m.metadados %} · {% endif %}{% if m.metadados %}{{ m.metadados }} metad.{% endif %}
+                    · {{ m.tin }}+{{ m.tout }} tok
+                  </span>
+                </span>
+                <span class="t-mono" style="font-size:11px; text-align:right; white-space:nowrap;">
+                  {% if m.tem_preco %}
+                    US$ {{ m.custo_usd|floatformat:4 }}
+                    {% if m.custo_brl is not None %}<span style="display:block; font-size:9px; color:var(--t-ink-3);">{% if m.custo_brl %}≈ R$ {{ m.custo_brl|floatformat:2 }}{% else %}-{% endif %}</span>{% endif %}
+                  {% else %}
+                    <span style="color:var(--t-ink-3);">sem custo</span>
+                    <span style="display:block; font-size:9px; color:var(--t-ink-3);">modelo local</span>
+                  {% endif %}
                 </span>
               </li>
             {% endfor %}
@@ -438,8 +465,8 @@
         {% if buscas_sem_custo %}
           <p class="t-mono" style="font-size:10px; color:var(--t-ink-3); margin:12px 0 0; padding-top:10px;
                                     border-top:1px solid var(--t-rule);">
-            + {{ buscas_sem_custo }} busca{{ buscas_sem_custo|pluralize }} via OpenWebUI/institucional
-            (sem custo em USD rastreado)
+            + {{ buscas_sem_custo }} busca{{ buscas_sem_custo|pluralize }} sem custo
+            (modelo local/institucional, fora da tabela de preços)
           </p>
         {% endif %}
       </div>

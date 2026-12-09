@@ -94,9 +94,14 @@
     </div>
   </div>
 
-  {% if job.custo_estimado_usd %}
+  {% if job.custo_estimado_usd is not None %}
     <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0;">
       Custo estimado: US$ {{ job.custo_estimado_usd }}
+    </p>
+  {% elif job.status == "concluido" %}
+    {# Concluida sem custo = modelo fora da tabela de precos (apps.core.precos). #}
+    <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0;">
+      Custo estimado: sem custo (modelo local)
     </p>
   {% endif %}
 
