@@ -1,66 +1,34 @@
-# 🤖 Pipeline de Mineração IOMAT + IA
+# LEX — triagem assistida por IA de documentos do Diário Oficial de Mato Grosso
 
-> **Vínculo Institucional:** Este projeto foi desenvolvido para atender às demandas do edital referente ao projeto **"Mapeamento da legislação do ensino superior tecnológico (1961-2008)"**.
+> **Vínculo institucional:** desenvolvido para o projeto de pesquisa **"Mapeamento da legislação do ensino superior tecnológico (1961-2008)"**, do IFMT Campus Cuiabá.
 
-Este projeto é uma ferramenta de automação voltada para a extração, análise e classificação de Diários Oficiais do Estado de Mato Grosso (IOMAT). A aplicação é construída em **Python/Streamlit** e integra inteligência artificial usando a API da **OpenAI** para separar regulamentações, atos legais relevantes, de menções casuais, realizando o download dos cadernos (PDFs) no final.
+O LEX busca páginas do Diário Oficial na API pública do IOMAT e classifica a relevância de cada uma com modelos de linguagem (OpenAI ou modelos locais via Ollama/OpenWebUI). Cada decisão passa por revisão humana. Os documentos aprovados viram planilha, fichas para o livro da pesquisa e páginas públicas citáveis, com citação ABNT e QR Code.
 
-## 🚀 Funcionalidades
+## Onde está cada coisa
 
-1. **Busca Exata e Flexível**: Permite buscar frases específicas na API pública de Transparência do IOMAT (por ex.: currículos e portarias oficiais).
-2. **Estimativa de Custo Inteligente**: Integração com a biblioteca `tiktoken` paralelizada, estimando precisamente o custo em tokens antes de chamar a inteligência artificial.
-3. **Classificação via IA (OpenAI)**: Envia excertos do diário para um assistente de pesquisa configurado, que avalia a relevância de acordo com escopo parametrizado (ex: ensino superior tecnológico, legislação do MEC/MT).
-4. **Armazenamento Seguro (SQLite)**: Consolida tudo o que foi capturado, salvo ou descartado num banco de dados relacional interno (`documentos_relevantes.db`).
-5. **Automação de Downloads**: PDFs originais são baixados e apresentados para o usuário.
+| Caminho | O que é |
+|---|---|
+| [`web/`](web/) | **O sistema em uso** (Django). Comece por [`web/README.md`](web/README.md): funcionalidades, instalação, configuração e testes. |
+| [`web/deploy/`](web/deploy/README.md) | Implantação no servidor e comandos de operação |
+| [`web/docs/`](web/docs/) | Experimento com modelos locais (jun/2026) e [verificação de segurança](web/docs/SEGURANCA.md) (dez/2026) |
+| `app_iomat.py`, `buscar_iomat.py`, `requirements.txt` (raiz) | Protótipo em Streamlit (mar/2026), mantido só como histórico. Não recebe mais atualizações. |
 
-## 📦 Dependências e Instalação
+> O `requirements.txt` da raiz é o do protótipo. Para o sistema, use `web/requirements.txt`.
 
-Certifique-se de que tenha o [Python 3.8+](https://www.python.org/downloads/) instalado.
+## Início rápido
 
 ```bash
-# 1. Clone ou baixe as pastas do projeto
-# 2. Crie e ative um ambiente virtual (recomendado)
-python -m venv venv
-source venv/bin/activate  # Linux/Mac
-# venv\Scripts\activate   # Windows
-
-# 3. Instale os pacotes requeridos
+cd web
+python3 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
+cp .env.example .env
+python manage.py migrate && python manage.py createsuperuser
+python manage.py runserver
 ```
 
-Dependências principais (já inclusas no `requirements.txt`):
-* `streamlit` – Interface gráfica interativa web.
-* `requests` – Conexão e consumo da arquitetura da API do IOMAT.
-* `pandas` – Organização visual dos resultados descartados e relevantes.
-* `openai` – Comunicação e inferência (LLM).
-* `tiktoken` – Encoding e calculadora exata de tokens da OpenAI.
+Os detalhes estão em [`web/README.md`](web/README.md).
 
-## ⚙️ Como usar
+## Autores e desenvolvedores
 
-Inicie o servidor local do Streamlit:
-
-```bash
-streamlit run app_iomat.py
-```
-
-O navegador abrirá automaticamente em `http://localhost:8501`. Na barra lateral, você deve:
-1. Inserir a sua **Chave da OpenAI** (`sk-...`).
-2. Digitar o **termo/palavra-chave** desejada.
-3. Definir o range de anos e clicar em "Iniciar Pipeline".
-
-## 📁 Estrutura de Arquivos
-
-* `app_iomat.py`: Código-fonte central da aplicação.
-* `documentos_relevantes.db`: Banco de dados gerado automaticamente.
-* `/pdfs_relevantes`: Pasta criada para armazenar os diários capturados.
-* `.streamlit/config.toml`: Configurações visuais globais (tema e visualização).
-
-## 💡 Customizando a IA
-
-Se desejar alterar a pesquisa, basta editar a variável `prompt_sistema` dentro do arquivo `app_iomat.py` e modificar as suas `REGRAS DE CLASSIFICAÇÃO`.
-
-## 👩‍💻 Autores e Desenvolvedores
-
-Código escrito e idealizado por:
 * [Beatriz Schuindt](https://github.com/BeatrizSchuindt)
 * [Henrique](https://github.com/henrltop)
-

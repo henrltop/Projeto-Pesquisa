@@ -13,7 +13,7 @@ busca full-text não funciona em SQLite).
 | `celery-iomat.service` | unit systemd do worker Celery (classificação) |
 | `nginx.conf` | server block do Nginx (proxy reverso) |
 | `deploy.sh` | script de atualização (`git pull` + migrate + restart) |
-| `ver_gastos.sh` | mostra o gasto estimado (USD) x buscas realizadas |
+| `ver_gastos.sh` | mostra o gasto estimado com IA (mesmos números do painel, em US$ e R$) |
 
 ---
 
@@ -79,7 +79,14 @@ DELIMITADOR_ENDPOINT=/api/chat
 # DELIMITADOR_BASE_URL=https://<servidor-openwebui>
 # DELIMITADOR_API_KEY=<chave do OpenWebUI>
 # DELIMITADOR_ENDPOINT=/ollama/api/chat
+DJANGO_SITE_URL=https://seudominio.edu.br   # link da citação, do QR Code e das fichas
+# Opcionais:
+# OPENWEBUI_VERIFY_SSL=True    # quando o certificado do OpenWebUI for válido
+# COTACAO_USD_BRL=5.68         # valor fixo do dólar no painel (padrão: PTAX automática)
 ```
+
+> A lista completa de variáveis, com o padrão de cada uma, está em
+> [`../README.md`](../README.md#configuração-env).
 
 > O `DELIMITADOR_ENDPOINT` precisa combinar com o servidor: o Ollama direto
 > responde em `/api/chat`; `/ollama/api/chat` é o caminho do OpenWebUI. Com o
@@ -148,7 +155,8 @@ Três comandos globais para operar o site sem decorar caminhos:
 
 - **`reiniciar_sistema`** — reinicia o site (Gunicorn + Celery).
 - **`atualizar_sistema`** — `git pull` + dependências + migrações + estáticos + restart.
-- **`ver_gastos`** — mostra o gasto estimado (USD) x buscas realizadas até o momento.
+- **`ver_gastos`** — mostra o gasto estimado com IA (classificação + metadados, por
+  modelo e por mês), com os mesmos números da seção "Gastos com IA" do painel, em US$ e R$.
 
 ### Instalação (uma vez só)
 
@@ -170,12 +178,16 @@ sudo ln -sf /srv/iomat/web/deploy/ver_gastos.sh /usr/local/bin/ver_gastos
 ```bash
 reiniciar_sistema     # reinicia o site
 atualizar_sistema     # puxa do git e sobe a nova versão
-ver_gastos            # gasto estimado (USD) x buscas realizadas
+ver_gastos            # gasto estimado com IA (mesmos números do painel)
 ```
 
 > Os dois usam `sudo` internamente (reiniciar serviços / rodar como usuário
 > `iomat`). Rode-os com um usuário que tenha sudo. Para não pedir senha toda vez,
 > dá para liberar no sudoers só o necessário (opcional).
+
+> **Antes de rodar o `atualizar_sistema`**, rode os testes na sua máquina, na versão que vai
+> subir: `python manage.py test --settings=config.settings.test` (ver
+> [`../README.md`](../README.md#testes)). Eles não acessam a rede nem geram custo.
 
 ### Alternativa manual (equivalente ao `atualizar_sistema`)
 
