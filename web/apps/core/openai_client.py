@@ -163,10 +163,11 @@ def _construir_cliente_openai(api_key: str, base_url: str | None, verify_ssl: bo
         kwargs["base_url"] = base_url
         # OpenWebUI / servidores institucionais (ex.: IFMT) costumam ter certificado
         # SSL invalido. O SDK da OpenAI usa httpx, que verifica SSL por padrao, e a
-        # conexao falha com APIConnectionError. Quando ha base_url custom, desligamos
-        # a verificacao (mesma postura do delimitador, que usa requests verify=False).
+        # conexao falha com APIConnectionError. Com base_url custom, a verificacao segue
+        # settings.OPENWEBUI_VERIFY_SSL (variavel de ambiente; padrao: desligada).
         if verify_ssl is None:
-            verify_ssl = False
+            from django.conf import settings
+            verify_ssl = getattr(settings, "OPENWEBUI_VERIFY_SSL", False)
         # Timeout generoso: modelos de raciocinio (ex.: gpt-oss:20b) ficam lentos
         # quando o servidor esta sob carga (varios benchmarks ao mesmo tempo).
         kwargs["http_client"] = httpx.Client(verify=verify_ssl, timeout=httpx.Timeout(300.0))

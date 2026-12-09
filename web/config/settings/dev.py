@@ -16,7 +16,11 @@ DATABASES = {
     }
 }
 
-STATICFILES_STORAGE = "django.contrib.staticfiles.storage.StaticFilesStorage"
+# Em dev, armazenamento simples (sem manifest: nao exige collectstatic).
+STORAGES = {
+    **STORAGES,  # noqa: F405
+    "staticfiles": {"BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage"},
+}
 
 # Chave Fernet de fallback (SOMENTE dev, nao usar em producao).
 # Fernet exige 32 bytes codificados em url-safe base64 (44 chars terminando em "=").

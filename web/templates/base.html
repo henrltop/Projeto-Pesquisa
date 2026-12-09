@@ -24,9 +24,12 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
 
-<script src="https://cdn.tailwindcss.com"></script>
-<script src="https://unpkg.com/htmx.org@1.9.12"></script>
+{# HTMX 1.9.12 e Tailwind 3.4.17 servidos pelo proprio LEX (antes vinham de CDN).    #}
+{# tailwind.css vem DEPOIS do app.css: o CDN injetava o CSS no fim do <head>.          #}
+{# Para gerar o tailwind.css de novo, ver web/tailwind.config.js.                      #}
+<script src="{% static 'js/htmx.min.js' %}"></script>
 <link rel="stylesheet" href="{% static 'css/app.css' %}?v=5">
+<link rel="stylesheet" href="{% static 'css/tailwind.css' %}">
 
 <script>
   // Rotas usadas por atalhos G P/B/D/R e palette

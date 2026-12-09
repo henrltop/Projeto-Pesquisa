@@ -96,7 +96,13 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+# STATICFILES_STORAGE foi removido no Django 5.1 (era ignorado em silencio): o
+# armazenamento agora e configurado em STORAGES. Em producao: arquivos comprimidos
+# e com hash no nome (cache-busting automatico no collectstatic).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -158,6 +164,11 @@ DELIMITADOR_ENDPOINT = os.environ.get("DELIMITADOR_ENDPOINT", "/ollama/api/chat"
 DELIMITADOR_NUM_CTX = int(os.environ.get("DELIMITADOR_NUM_CTX", "8192"))
 # Quantos caracteres de cada pagina enviar ao delimitador (antes: 1100 fixo).
 DELIMITADOR_TRECHO = int(os.environ.get("DELIMITADOR_TRECHO", "2500"))
+
+# Verificacao do certificado SSL nas chamadas ao OpenWebUI (classificador e lista de
+# modelos do perfil). Desligada por padrao porque o servidor institucional tem
+# certificado invalido; ligue (True) no .env quando o certificado for corrigido.
+OPENWEBUI_VERIFY_SSL = os.environ.get("OPENWEBUI_VERIFY_SSL", "False").lower() == "true"
 
 LOGGING = {
     "version": 1,
