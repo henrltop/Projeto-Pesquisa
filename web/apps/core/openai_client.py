@@ -227,7 +227,9 @@ class OpenAIClassifier:
                         logger.warning("Modelo nao suporta temperature=0; removendo. Detalhe: %s", exc)
                         self._usar_temperatura = False
                         ajustou = True
-                    if forcar_json and ("response_format" in msg or "unsupported" in msg):
+                    # So quando o erro e do proprio response_format: "Unsupported parameter:
+                    # 'temperature'" tambem diz "unsupported" e nao deve desligar o modo JSON.
+                    if forcar_json and "response_format" in msg:
                         logger.warning("Servidor rejeitou response_format; caindo para modo livre. Detalhe: %s", exc)
                         forcar_json = False
                         ajustou = True
@@ -404,7 +406,7 @@ class OpenAIMetadataExtractor:
                     if "temperature" in msg:
                         kwargs.pop("temperature", None)
                         response = self.client.chat.completions.create(**kwargs)
-                    elif forcar_json and ("response_format" in msg or "unsupported" in msg):
+                    elif forcar_json and "response_format" in msg:
                         kwargs.pop("response_format", None)
                         forcar_json = False
                         response = self.client.chat.completions.create(**kwargs)
