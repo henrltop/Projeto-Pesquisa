@@ -70,9 +70,21 @@ DJANGO_ALLOWED_HOSTS=seudominio.edu.br
 POSTGRES_PASSWORD=<a senha do passo 3>
 FIELD_ENCRYPTION_KEY=<a chave Fernet gerada>
 REDIS_URL=redis://localhost:6379/0
-# Ollama na propria maquina (sem o SSL do servidor 'tutoria'):
+# Delimitador de atos. Use UMA das opções (sem DELIMITADOR_BASE_URL ele fica
+# desligado e a classificação usa a página isolada):
+# (a) Ollama na própria máquina, sem chave:
 DELIMITADOR_BASE_URL=http://localhost:11434
+DELIMITADOR_ENDPOINT=/api/chat
+# (b) via OpenWebUI, com chave:
+# DELIMITADOR_BASE_URL=https://<servidor-openwebui>
+# DELIMITADOR_API_KEY=<chave do OpenWebUI>
+# DELIMITADOR_ENDPOINT=/ollama/api/chat
 ```
+
+> O `DELIMITADOR_ENDPOINT` precisa combinar com o servidor: o Ollama direto
+> responde em `/api/chat`; `/ollama/api/chat` é o caminho do OpenWebUI. Com o
+> endpoint errado, toda chamada falha e o LEX cai, sem erro visível, para a
+> classificação da página isolada.
 
 > `DJANGO_SETTINGS_MODULE=config.settings.prod` é **obrigatório no `.env`**: o
 > `config/celery.py` cai em `dev` (SQLite) se essa variável não estiver no
@@ -182,6 +194,8 @@ sudo -u iomat bash /srv/iomat/web/deploy/deploy.sh
 - **Modelos por usuário**: o classificador (modelo, base_url, chave) é
   configurado no **Perfil/Admin** do app, não no `.env`. Para apontar o
   classificador ao Ollama local, use a base URL local no perfil.
-- **Trazer dados depois**: para carregar um dump,
-  `python manage.py loaddata dados_exportados/dump_completo.json` (exige usar a
-  **mesma `FIELD_ENCRYPTION_KEY`** que cifrou as chaves de API originais).
+- **Trazer dados depois**: para carregar o dump do experimento,
+  `python manage.py loaddata dados_exportados/dump_completo.json`. Os usuários
+  desse dump são **anonimizados** (`usuario1` … `usuario7`, inativos, sem senha
+  utilizável, sem e-mail e sem chave de API): servem só para manter as revisões
+  ligadas a um revisor. Para entrar no sistema, crie um usuário próprio.

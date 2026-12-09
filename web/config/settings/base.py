@@ -139,13 +139,11 @@ OPENAI_PRECO_OUTPUT_POR_1M = os.environ.get("OPENAI_PRECO_OUTPUT_POR_1M", "4.50"
 # ---------------- Delimitador de atos (LLM local / OpenWebUI) ----------------
 # Fase 1 do pipeline opcional de contexto: um modelo local (gpt-oss:20b) decide
 # quais paginas vizinhas pertencem ao mesmo ato, antes da classificacao pelo GPT.
-# Pode ser sobrescrito por variaveis de ambiente.
-DELIMITADOR_BASE_URL = os.environ.get(
-    "DELIMITADOR_BASE_URL", "https://tutoria.cba.ifmt.edu.br"
-)
-DELIMITADOR_API_KEY = os.environ.get(
-    "DELIMITADOR_API_KEY", "sk-a41a6dfea7f041ecb78e3f44fa97dc40"
-)
+# Endereco e chave vem SO de variaveis de ambiente (nada de segredo no codigo).
+# Sem DELIMITADOR_BASE_URL o delimitador fica desligado e a classificacao usa a
+# pagina isolada. A chave e opcional: o OpenWebUI exige; o Ollama local, nao.
+DELIMITADOR_BASE_URL = os.environ.get("DELIMITADOR_BASE_URL", "")
+DELIMITADOR_API_KEY = os.environ.get("DELIMITADOR_API_KEY", "")
 DELIMITADOR_MODELO = os.environ.get("DELIMITADOR_MODELO", "gpt-oss:20b")
 DELIMITADOR_VERIFY_SSL = os.environ.get("DELIMITADOR_VERIFY_SSL", "False").lower() == "true"
 # Janela de paginas vizinhas (cada lado) oferecidas ao delimitador.
