@@ -27,7 +27,7 @@ Este é o sistema em uso. O protótipo em Streamlit (`../app_iomat.py`) é de ma
 
 **4. Entrega dos resultados:**
 - **Exportação** (`/documentos/exportar/`): de uma ou várias buscas, gera uma planilha CSV com 14 colunas e fichas DOCX, uma por página, com citação ABNT e QR Code.
-- **Página pública** (`/documentos/<id>/`, sem login): existe para documentos aprovados que já têm metadados. Mostra o PDF só das páginas do ato, a citação ABNT, o QR Code e a prévia de link (meta tags).
+- **Página pública** (`/documentos/<id>/`, sem login): existe para documentos aprovados que já têm metadados. Mostra o PDF só das páginas do ato, a citação ABNT, o QR Code e a prévia de link (meta tags), cuja imagem é um recorte da própria página do ato.
 - **Linha do tempo** (seção da página inicial `/`, sem login): reúne os atos que têm página pública em ordem cronológica, com filtros por década, tipo de ato e palavra, um mini-gráfico de atos por ano e os marcos da legislação educacional nacional como referência.
 
 **5. Avaliação cega** (`/validacao/`, acessível só pela URL). Monta uma amostra estratificada de documentos já classificados. O pesquisador decide sem ver a classificação da IA, que só aparece depois do voto, e o sistema calcula a concordância.
@@ -160,7 +160,7 @@ O `.env` é lido em `config/settings/base.py`. O modelo é o `.env.example`. **N
 python manage.py test --settings=config.settings.test
 ```
 
-- **Escopo:** são 100 testes, que cobrem classificador, delimitador, pipeline de busca, paginação do IOMAT, custos, página pública, linha do tempo, citação, exportação, revisão e avaliação cega. Rodam em segundos.
+- **Escopo:** são 106 testes, que cobrem classificador, delimitador, pipeline de busca, paginação do IOMAT, custos, página pública, linha do tempo, citação, exportação, revisão e avaliação cega. Rodam em segundos.
 - **Banco:** um SQLite de teste, criado e apagado a cada execução.
 - **Sem rede e sem custo:** as chamadas externas são simuladas. O executor (`config/test_runner.py`) **bloqueia qualquer acesso à rede**, então um teste que tente chamar a OpenAI, o IOMAT ou o Banco Central falha na hora, sem gastar crédito.
 - **Testes novos:** vão em `apps/<app>/tests/test_*.py`. As fábricas de dados ficam em `apps/core/tests/fabricas.py`.
