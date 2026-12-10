@@ -26,6 +26,7 @@ from .forms import (
     dados_exportacao,
     metadata_panel_context,
 )
+from . import previa
 from .fichas import gerar_fichas_docx
 from .models import Classification, Document, DocumentMetadata
 from .qr import qr_svg
@@ -211,15 +212,46 @@ def _document_detail_publico(request, doc: "Document"):
         # SVG gerado pelo segno a partir da propria URL do documento — sem entrada do usuario.
         "qr_svg": mark_safe(qr_svg(url_publica)),  # noqa: S308
         # Cartao de previa ao compartilhar o link — so campos que a pagina ja mostra.
+        # A imagem e um recorte da propria pagina do ato (ver document_previa).
         "og": {
             "type": "article",
-            "title": metadata.numero_identificacao.strip() or metadata.tipo_ato.strip() or doc.nome_edicao,
+            "title": _titulo_publico(doc, metadata),
             "description": descricao_curta(metadata.resumo_verbete),
             "url": url_publica,
-            "image": url_absoluta(static("img/logo-ifmt.png"), request),
+            "image": url_absoluta(reverse("documents:previa", args=[doc.pk]), request),
+            "image_width": previa.LARGURA,
+            "image_height": previa.ALTURA,
         },
     }
     return render(request, "documents/detail_publico.html", ctx)
+
+
+def _titulo_publico(doc: "Document", metadata) -> str:
+    """Titulo do ato no cartao de compartilhamento (e o texto procurado na previa)."""
+    return metadata.numero_identificacao.strip() or metadata.tipo_ato.strip() or doc.nome_edicao
+
+
+def document_previa(request, pk: int):
+    """Imagem de previa (og:image) do documento publico: recorte 1200x630 da pagina do ato,
+    gerado na primeira vez e guardado em MEDIA_ROOT/previas (ver apps.documents.previa).
+    Mesma regra da pagina publica (404 se nao for publico). Se o PDF nao estiver disponivel
+    ou a geracao falhar, redireciona para o logo -- o cartao nunca fica sem imagem."""
+    doc = get_object_or_404(Document.objects.select_related("metadata"), pk=pk)
+    if not _documento_eh_publico(doc):
+        raise Http404("Documento não disponível publicamente.")
+    destino = previa.caminho_previa(doc)
+    if not destino.exists():
+        pdf = _garantir_pdf_pagina(doc, doc.pagina)
+        try:
+            if pdf is None:
+                raise FileNotFoundError("PDF da pagina indisponivel")
+            previa.gerar_previa(pdf, _titulo_publico(doc, doc.metadata), destino)
+        except Exception:  # noqa: BLE001
+            logger.warning("Previa do documento %s nao gerada; usando o logo.", doc.pk, exc_info=True)
+            return redirect(static("img/logo-ifmt.png"))
+    resposta = FileResponse(open(destino, "rb"), content_type="image/jpeg")
+    resposta["Cache-Control"] = "public, max-age=86400"
+    return resposta
 
 
 def _garantir_pdf_pagina(doc: "Document", pagina: int):
