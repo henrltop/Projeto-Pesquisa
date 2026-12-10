@@ -1,12 +1,10 @@
 """Linha do tempo da home publica: quais atos entram, ordem, filtros, HTMX e marcos."""
-from datetime import timedelta
 
 from django.test import SimpleTestCase, TestCase
 from django.urls import reverse
 
 from apps.core.tests import fabricas as f
 from apps.public.linha_do_tempo import grupo_do_tipo
-from apps.reviews.models import Review
 
 
 class LinhaDoTempoTests(TestCase):
@@ -46,12 +44,13 @@ class LinhaDoTempoTests(TestCase):
         sem_revisao = f.documento(ano=1985)
         f.metadados(sem_revisao, numero_identificacao="Portaria nº 555/1985")
 
-        # Aprovado e depois rejeitado: vale a ultima revisao (a pagina publica dele da 404).
+        # Aprovado e depois rejeitado (a revisao e unica por documento: a nova decisao
+        # substitui a anterior). Sai da linha do tempo, como a pagina publica dele (404).
         mudou_de_ideia = f.documento(ano=1990)
         f.metadados(mudou_de_ideia, numero_identificacao="Decreto nº 888/1990")
-        primeira = f.revisao(mudou_de_ideia, cls.revisora, "aprovado")
-        Review.objects.filter(pk=primeira.pk).update(created_at=primeira.created_at - timedelta(days=1))
-        f.revisao(mudou_de_ideia, cls.revisora, "rejeitado")
+        revisao = f.revisao(mudou_de_ideia, cls.revisora, "aprovado")
+        revisao.decisao = "rejeitado"
+        revisao.save()
 
     def _home(self, **params):
         return self.client.get(reverse("public:home"), params)
