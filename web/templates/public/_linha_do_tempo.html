@@ -1,0 +1,130 @@
+{# Linha do tempo da legislacao (home publica). Contexto: apps.public.linha_do_tempo.       #}
+{# Os filtros sao um formulario GET comum (funciona sem JS); com HTMX, so a lista e trocada. #}
+{% if linha %}
+  <section class="t-card linha" id="linha-do-tempo" style="padding:20px;">
+    <div style="margin-bottom:14px;">
+      <h2 style="font-size:15px; font-weight:600; color:var(--t-ink); margin:0;">
+        Linha do tempo da legislação
+      </h2>
+      <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:4px 0 0;">
+        atos validados pela equipe · {{ linha.total_geral }} ato{{ linha.total_geral|pluralize }} ·
+        {{ linha.ano_min }}–{{ linha.ano_max }} · ◆ marcos da legislação nacional
+      </p>
+    </div>
+
+    <form class="linha-filtros" method="get" action="{% url 'public:home' %}#linha-do-tempo"
+          hx-get="{% url 'public:home' %}" hx-target="#linha-resultado" hx-swap="outerHTML"
+          hx-push-url="true" hx-sync="this:replace"
+          hx-trigger="change, submit, input changed delay:400ms from:#linha-q">
+      <fieldset>
+        <legend class="t-label">Década</legend>
+        <div class="linha-chips">
+          <label class="linha-chip">
+            <input type="radio" name="decada" value="" {% if not linha.filtros.decada %}checked{% endif %}>
+            <span>Todas</span>
+          </label>
+          {% for d in linha.decadas %}
+            <label class="linha-chip">
+              <input type="radio" name="decada" value="{{ d }}" {% if linha.filtros.decada == d %}checked{% endif %}>
+              <span>{{ d }}s</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <fieldset>
+        <legend class="t-label">Tipo de ato</legend>
+        <div class="linha-chips">
+          <label class="linha-chip">
+            <input type="radio" name="tipo" value="" {% if not linha.filtros.tipo %}checked{% endif %}>
+            <span>Todos</span>
+          </label>
+          {% for chave, rotulo in linha.tipos %}
+            <label class="linha-chip">
+              <input type="radio" name="tipo" value="{{ chave }}" {% if linha.filtros.tipo == chave %}checked{% endif %}>
+              <span>{{ rotulo }}</span>
+            </label>
+          {% endfor %}
+        </div>
+      </fieldset>
+
+      <div class="linha-busca">
+        <label class="t-label" for="linha-q">Palavra</label>
+        <input id="linha-q" class="t-input" type="search" name="q" value="{{ linha.filtros.q }}"
+               maxlength="100" placeholder="ex.: escola técnica, Cuiabá, agrícola" autocomplete="off">
+        <noscript><button type="submit" class="t-btn t-btn-secondary" style="margin-top:8px;">Filtrar</button></noscript>
+      </div>
+    </form>
+
+    {% include "public/_linha_resultado.html" %}
+  </section>
+
+  <style>
+    /* Verde da pagina publica (mesmos passos do heatmap: i3 para barras, i4 para texto) */
+    .linha { --linha-barra: #30a14e; --linha-link: #216e39; }
+    [data-theme="dark"] .linha { --linha-barra: #26a641; --linha-link: #39d353; }
+
+    /* Filtros */
+    .linha-filtros { display:flex; flex-wrap:wrap; gap:14px 24px; align-items:flex-end; margin-bottom:18px; }
+    .linha-filtros fieldset { border:0; padding:0; margin:0; min-width:0; }
+    .linha-chips { display:flex; flex-wrap:wrap; gap:6px; }
+    .linha-chip { position:relative; cursor:pointer; }
+    .linha-chip input { position:absolute; opacity:0; width:1px; height:1px; pointer-events:none; }
+    .linha-chip span {
+      display:inline-block; padding:4px 10px; border:1px solid var(--t-rule-2); border-radius:999px;
+      font-family:var(--mono); font-size:11px; color:var(--t-ink-2); background:var(--t-surface);
+    }
+    .linha-chip:hover span { background:var(--t-surface-2); }
+    .linha-chip input:checked + span { background:var(--t-ink); border-color:var(--t-ink); color:var(--t-surface); }
+    .linha-chip input:focus-visible + span { box-shadow:0 0 0 2px var(--linha-barra); }
+    .linha-busca { flex:1 1 220px; max-width:320px; }
+
+    /* Mini-grafico: uma serie, cor de destaque, 2px entre colunas, topo arredondado */
+    .linha-hist { display:flex; align-items:stretch; gap:2px; height:48px; border-bottom:1px solid var(--t-rule-2); }
+    .linha-col { flex:1 1 0; min-width:0; display:flex; align-items:flex-end; height:100%; }
+    a.linha-col:hover .linha-barra, a.linha-col:focus-visible .linha-barra { opacity:0.7; }
+    a.linha-col:focus-visible { outline:2px solid var(--linha-barra); outline-offset:1px; }
+    .linha-barra { display:block; width:100%; background:var(--linha-barra); border-radius:4px 4px 0 0; }
+    .linha-eixo { position:relative; height:16px; margin-bottom:12px; }
+    .linha-eixo span {
+      position:absolute; top:3px; transform:translateX(-50%);
+      font-family:var(--mono); font-size:10px; color:var(--t-ink-3);
+    }
+
+    /* Lista */
+    .linha-lista { max-height:560px; overflow-y:auto; border-top:1px solid var(--t-rule); }
+    .linha-lista:focus-visible { outline:2px solid var(--linha-barra); outline-offset:2px; }
+    .linha-ano { scroll-margin-top:0; }
+    .linha-ano-cab {
+      position:sticky; top:0; z-index:1; display:flex; justify-content:space-between; align-items:baseline;
+      margin:0; padding:8px 0 6px; background:var(--t-surface); border-bottom:1px solid var(--t-rule);
+      font-size:13px; font-weight:600; color:var(--t-ink);
+    }
+    .linha-ano-cab .t-mono { font-size:10px; font-weight:400; color:var(--t-ink-3); }
+    .linha-entradas { list-style:none; margin:0; padding:0; }
+    .linha-item {
+      display:grid; grid-template-columns:90px 1fr; gap:4px 14px;
+      padding:10px 0; border-bottom:1px solid var(--t-rule);
+    }
+    .linha-data { font-size:11px; color:var(--t-ink-3); padding-top:2px; }
+    .linha-tipo {
+      display:inline-block; font-size:10px; color:var(--t-ink-2); background:var(--t-surface-2);
+      border:1px solid var(--t-rule); border-radius:4px; padding:1px 6px; margin-bottom:4px;
+    }
+    .linha-titulo { margin:0; font-size:13px; font-weight:500; color:var(--t-ink); }
+    .linha-titulo a { color:inherit; text-decoration:none; }
+    .linha-titulo a:hover { color:var(--linha-link); text-decoration:underline; }
+    .linha-ente { margin:2px 0 0; font-size:10px; color:var(--t-ink-3); }
+    .linha-desc { margin:4px 0 0; font-size:12px; line-height:1.5; color:var(--t-ink-2); }
+    .linha-ver { display:inline-block; margin-top:4px; font-size:10px; color:var(--linha-link); text-decoration:none; }
+    .linha-ver:hover { text-decoration:underline; }
+    .linha-marco { border-bottom-style:dashed; }
+    .linha-marco .linha-titulo { font-weight:400; color:var(--t-ink-2); }
+    .linha-marco-rot { font-size:10px; color:var(--t-ink-3); }
+
+    @media (max-width: 600px) {
+      .linha-item { grid-template-columns:1fr; }
+      .linha-busca { max-width:none; }
+    }
+  </style>
+{% endif %}

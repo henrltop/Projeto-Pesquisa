@@ -30,6 +30,8 @@ web/db.sqlite3.bak*
 
 # PDFs baixados (corpus local, nao versionar) - mantem o .gitkeep
 web/media/pdfs/*.pdf
+# Previas (og:image) geradas a partir das paginas dos atos - apps.documents.previa
+web/media/previas/
 
 # Saidas temporarias de analise/scripts
 web/_*.txt

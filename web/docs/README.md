@@ -1,5 +1,12 @@
 # Avaliação dos modelos locais de classificação
 
+> **Nota (dez/2026).** Este pacote registra o experimento de **junho de 2026**. Os 203
+> documentos do corpus foram coletados **antes da correção da paginação do IOMAT**
+> (commit `fe92457`, 21/10/2026): naquela versão, cada ano trazia no máximo 10 documentos.
+> Segundo o commit da correção, a mesma busca hoje traria 561. O dump em
+> `../dados_exportados/dump_completo.json` foi anonimizado em 09/12/2026 (usuários
+> `usuario1` … `usuario7`); classificações e revisões continuam as mesmas.
+
 Pacote reprodutível que compara os **modelos LLM locais** de classificação
 contra o **gabarito humano**, sobre o mesmo corpus (termo *"Formação
 profissional"*, 1961–2008, 203 documentos do IOMAT).

@@ -96,7 +96,13 @@ USE_TZ = True
 STATIC_URL = "/static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 STATICFILES_DIRS = [BASE_DIR / "static"]
-STATICFILES_STORAGE = "whitenoise.storage.CompressedManifestStaticFilesStorage"
+# STATICFILES_STORAGE foi removido no Django 5.1 (era ignorado em silencio): o
+# armazenamento agora e configurado em STORAGES. Em producao: arquivos comprimidos
+# e com hash no nome (cache-busting automatico no collectstatic).
+STORAGES = {
+    "default": {"BACKEND": "django.core.files.storage.FileSystemStorage"},
+    "staticfiles": {"BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage"},
+}
 
 MEDIA_URL = "/media/"
 MEDIA_ROOT = BASE_DIR / "media"
@@ -124,28 +130,27 @@ FIELD_ENCRYPTION_KEY = os.environ.get("FIELD_ENCRYPTION_KEY", "")
 # ---------------- Preco dos modelos de IA ----------------
 # USD por 1 milhao de tokens (input, output), por modelo. O custo de cada registro usa o
 # preco do modelo que o gerou (campo modelo_ia), entao trocar de modelo nao reprecifica o
-# historico. Ver apps.core.precos.
+# historico. Modelo FORA desta tabela (local/institucional) fica sem custo. Ao adotar um
+# modelo novo da OpenAI, acrescente o preco aqui. Ver apps.core.precos.
 #   gpt-5.4-mini: oficial jun/2026 (input cacheado $0.075/1M, nao usado aqui)
 #   gpt-6-luna:   oficial out/2026
 OPENAI_PRECOS_POR_MODELO = {
     "gpt-5.4-mini": ("0.75", "4.50"),
     "gpt-6-luna": ("0.10", "0.50"),
 }
-# Fallback para modelo fora da tabela (ex.: OpenWebUI). Sao os precos que valiam para
-# tudo antes da tabela acima existir — mantem a estimativa antiga desses registros.
-OPENAI_PRECO_INPUT_POR_1M = os.environ.get("OPENAI_PRECO_INPUT_POR_1M", "0.75")
-OPENAI_PRECO_OUTPUT_POR_1M = os.environ.get("OPENAI_PRECO_OUTPUT_POR_1M", "4.50")
+# Cotacao do dolar para mostrar os gastos tambem em reais (ver apps.core.cambio).
+# Vazio = PTAX do Banco Central, atualizada automaticamente; preencha (ex.: 5.68) para
+# usar um valor fixo, sem consulta externa.
+COTACAO_USD_BRL = os.environ.get("COTACAO_USD_BRL", "")
 
 # ---------------- Delimitador de atos (LLM local / OpenWebUI) ----------------
 # Fase 1 do pipeline opcional de contexto: um modelo local (gpt-oss:20b) decide
 # quais paginas vizinhas pertencem ao mesmo ato, antes da classificacao pelo GPT.
-# Pode ser sobrescrito por variaveis de ambiente.
-DELIMITADOR_BASE_URL = os.environ.get(
-    "DELIMITADOR_BASE_URL", "https://tutoria.cba.ifmt.edu.br"
-)
-DELIMITADOR_API_KEY = os.environ.get(
-    "DELIMITADOR_API_KEY", "sk-a41a6dfea7f041ecb78e3f44fa97dc40"
-)
+# Endereco e chave vem SO de variaveis de ambiente (nada de segredo no codigo).
+# Sem DELIMITADOR_BASE_URL o delimitador fica desligado e a classificacao usa a
+# pagina isolada. A chave e opcional: o OpenWebUI exige; o Ollama local, nao.
+DELIMITADOR_BASE_URL = os.environ.get("DELIMITADOR_BASE_URL", "")
+DELIMITADOR_API_KEY = os.environ.get("DELIMITADOR_API_KEY", "")
 DELIMITADOR_MODELO = os.environ.get("DELIMITADOR_MODELO", "gpt-oss:20b")
 DELIMITADOR_VERIFY_SSL = os.environ.get("DELIMITADOR_VERIFY_SSL", "False").lower() == "true"
 # Janela de paginas vizinhas (cada lado) oferecidas ao delimitador.
@@ -160,6 +165,11 @@ DELIMITADOR_ENDPOINT = os.environ.get("DELIMITADOR_ENDPOINT", "/ollama/api/chat"
 DELIMITADOR_NUM_CTX = int(os.environ.get("DELIMITADOR_NUM_CTX", "8192"))
 # Quantos caracteres de cada pagina enviar ao delimitador (antes: 1100 fixo).
 DELIMITADOR_TRECHO = int(os.environ.get("DELIMITADOR_TRECHO", "2500"))
+
+# Verificacao do certificado SSL nas chamadas ao OpenWebUI (classificador e lista de
+# modelos do perfil). Desligada por padrao porque o servidor institucional tem
+# certificado invalido; ligue (True) no .env quando o certificado for corrigido.
+OPENWEBUI_VERIFY_SSL = os.environ.get("OPENWEBUI_VERIFY_SSL", "False").lower() == "true"
 
 LOGGING = {
     "version": 1,

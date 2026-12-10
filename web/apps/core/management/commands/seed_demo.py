@@ -1,15 +1,20 @@
 """Popula dados falsos para demonstracao visual sem rodar pipeline real.
 
-Uso:
-    python manage.py seed_demo --limpar
+SO PARA DESENVOLVIMENTO: cria usuarios staff com senha conhecida e, com --limpar, apaga
+TODAS as buscas, documentos, classificacoes e revisoes (nao so os dados de demonstracao).
+Por isso se recusa a rodar com DEBUG desligado (producao).
+
+Uso (banco local vazio):
+    python manage.py seed_demo
 """
 from __future__ import annotations
 
 import random
 from datetime import timedelta
 
+from django.conf import settings
 from django.contrib.auth import get_user_model
-from django.core.management.base import BaseCommand
+from django.core.management.base import BaseCommand, CommandError
 from django.utils import timezone
 
 from apps.documents.models import Classification, Document
@@ -51,10 +56,18 @@ class Command(BaseCommand):
     help = "Popula dados de demonstracao (usuarios, buscas, documentos, classificacoes, revisoes)."
 
     def add_arguments(self, parser):
-        parser.add_argument("--limpar", action="store_true", help="Apaga os dados demo existentes antes.")
+        parser.add_argument(
+            "--limpar", action="store_true",
+            help="Apaga TODAS as buscas, documentos, classificacoes e revisoes antes (nao so os de demonstracao).",
+        )
         parser.add_argument("--docs", type=int, default=60, help="Quantidade de documentos a gerar.")
 
     def handle(self, *args, **opts):
+        if not settings.DEBUG:
+            raise CommandError(
+                "seed_demo so roda em desenvolvimento (DEBUG ligado): ele cria usuarios com senha "
+                "conhecida e, com --limpar, apaga TODOS os dados de buscas, documentos e revisoes."
+            )
         if opts["limpar"]:
             self.stdout.write("Limpando dados antigos...")
             Review.objects.all().delete()

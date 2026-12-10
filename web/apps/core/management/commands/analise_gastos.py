@@ -1,10 +1,9 @@
-"""Estima quanto ja foi gasto com IA (OpenAI) nas buscas rodadas.
+"""Resumo do gasto estimado com IA -- os mesmos numeros da secao "Gastos com IA" do painel.
 
-Usa os campos ja gravados por busca (custo_estimado_usd) e por classificacao
-(tokens_input/tokens_output), entao nao recalcula nada que a pipeline nao
-tenha registrado. Buscas rodadas via OpenWebUI/institucional ficam com
-custo_estimado_usd = None (a pipeline nao cobra preco delas) e aparecem
-separadas, para nao inflar nem esconder o gasto real em dolares.
+Usa apps.core.precos.resumo_gastos(), a mesma funcao do painel (/app/): classificacao
+(custo gravado em cada busca) + extracao de metadados (tokens x preco do modelo).
+Modelos fora da tabela de precos (locais/institucionais) aparecem como "sem custo".
+Valores em reais pela cotacao de apps.core.cambio, quando disponivel.
 
 Uso:
   python manage.py analise_gastos
@@ -12,82 +11,57 @@ Uso:
 from __future__ import annotations
 
 from django.core.management.base import BaseCommand
-from django.db.models import Count, Sum
-from django.db.models.functions import TruncMonth
 
-from apps.documents.models import Classification
-from apps.searches.models import SearchJob
+from apps.core.precos import resumo_gastos
+
+
+def _usd(valor) -> str:
+    return "-" if valor is None else f"US$ {valor:.4f}"
+
+
+def _brl(valor) -> str:
+    if valor is None:
+        return ""
+    if not valor:  # menos de 1 centavo
+        return "  (~ R$ -)"
+    return f"  (~ R$ {valor:.2f})"
 
 
 class Command(BaseCommand):
-    help = "Resumo de gasto estimado em USD x numero de buscas realizadas."
+    help = "Resumo de gasto estimado com IA (mesmos numeros do painel)."
 
     def handle(self, *args, **opts):
-        jobs = SearchJob.objects.all()
-        total_buscas = jobs.count()
-        if not total_buscas:
-            self.stdout.write("Nenhuma busca cadastrada ainda.")
+        r = resumo_gastos()
+        if not r["total_buscas"] and not r["gasto_por_modelo"]:
+            self.stdout.write("Nenhuma busca nem metadado registrado ainda.")
             return
 
-        com_custo = jobs.exclude(custo_estimado_usd=None)
-        sem_custo = jobs.filter(custo_estimado_usd=None)
-        n_com_custo = com_custo.count()
-        n_sem_custo = sem_custo.count()
+        self.stdout.write(self.style.SUCCESS("\n=== GASTOS COM IA ==="))
+        self.stdout.write(f"Gasto total estimado:      {_usd(r['gasto_total'])}{_brl(r['gasto_total_brl'])}")
+        self.stdout.write(f"  - classificacao:         {_usd(r['gasto_classificacao'])}{_brl(r['gasto_classificacao_brl'])}"
+                          f"   tokens {r['tokens_class_in']:,} + {r['tokens_class_out']:,}")
+        self.stdout.write(f"  - metadados:             {_usd(r['gasto_metadados'])}{_brl(r['gasto_metadados_brl'])}"
+                          f"   tokens {r['tokens_metadados_in']:,} + {r['tokens_metadados_out']:,}")
+        self.stdout.write(f"Custo medio por busca:     {_usd(r['custo_medio_busca'])}{_brl(r['custo_medio_busca_brl'])}")
+        self.stdout.write(f"Buscas: {r['total_buscas']} ({r['buscas_com_custo']} com custo, "
+                          f"{r['buscas_sem_custo']} sem custo: modelo local/institucional)")
+        if r["cotacao"]:
+            self.stdout.write(f"Cotacao usada: US$ 1 = R$ {r['cotacao']['valor']:.4f} ({r['cotacao']['fonte']})")
 
-        agregado = com_custo.aggregate(total=Sum("custo_estimado_usd"))
-        total_usd = agregado["total"] or 0
-
-        tokens = Classification.objects.aggregate(
-            tin=Sum("tokens_input"), tout=Sum("tokens_output"),
-        )
-        tokens_in = tokens["tin"] or 0
-        tokens_out = tokens["tout"] or 0
-
-        self.stdout.write(self.style.SUCCESS("\n=== GASTOS EM PRODUCAO ==="))
-        self.stdout.write(f"Total de buscas cadastradas: {total_buscas}")
-        self.stdout.write(f"  - com custo rastreado (OpenAI):        {n_com_custo}")
-        self.stdout.write(f"  - sem custo (OpenWebUI/institucional):  {n_sem_custo}")
-        self.stdout.write(f"\nGasto estimado total: US$ {total_usd:.4f}")
-        if n_com_custo:
-            self.stdout.write(f"Custo medio por busca (OpenAI): US$ {total_usd / n_com_custo:.4f}")
-        self.stdout.write(f"Tokens de entrada (todas as classificacoes): {tokens_in:,}")
-        self.stdout.write(f"Tokens de saida  (todas as classificacoes): {tokens_out:,}")
-
-        # ---- por modelo ----
-        por_modelo = (
-            Classification.objects
-            .exclude(modelo_ia="")
-            .values("modelo_ia")
-            .annotate(
-                docs=Count("id"),
-                tin=Sum("tokens_input"),
-                tout=Sum("tokens_output"),
-            )
-            .order_by("-docs")
-        )
-        if por_modelo:
-            self.stdout.write("\nPor modelo de IA (documentos classificados):")
-            for row in por_modelo:
+        if r["gasto_por_modelo"]:
+            self.stdout.write("\nPor modelo de IA (classificacao + metadados):")
+            for m in r["gasto_por_modelo"]:
+                custo = (f"{_usd(m['custo_usd'])}{_brl(m['custo_brl'])}" if m["tem_preco"]
+                         else "sem custo (modelo local)")
                 self.stdout.write(
-                    f"  {row['modelo_ia']:<25} docs={row['docs']:>6}  "
-                    f"tokens_in={row['tin'] or 0:>10,}  tokens_out={row['tout'] or 0:>10,}"
+                    f"  {m['modelo_ia']:<22} classif={m['classificacoes']:>6}  metad={m['metadados']:>5}  "
+                    f"tokens={m['tin']:>11,} + {m['tout']:>9,}  {custo}"
                 )
 
-        # ---- evolucao mensal ----
-        por_mes = (
-            com_custo
-            .annotate(mes=TruncMonth("created_at"))
-            .values("mes")
-            .annotate(buscas=Count("id"), gasto=Sum("custo_estimado_usd"))
-            .order_by("mes")
-        )
-        if por_mes:
-            self.stdout.write("\nEvolucao mensal (buscas com custo rastreado):")
-            acumulado = 0
-            for row in por_mes:
-                acumulado += row["gasto"] or 0
+        if r["gasto_por_mes"]:
+            self.stdout.write("\nEvolucao mensal (buscas com custo):")
+            for m in r["gasto_por_mes"]:
                 self.stdout.write(
-                    f"  {row['mes'].strftime('%Y-%m')}: "
-                    f"{row['buscas']:>3} buscas, US$ {row['gasto'] or 0:.4f} "
-                    f"(acumulado US$ {acumulado:.4f})"
+                    f"  {m['mes']:%Y-%m}: {m['buscas']:>3} buscas, {_usd(m['gasto'])}{_brl(m['gasto_brl'])} "
+                    f"(acumulado {_usd(m['acumulado'])})"
                 )

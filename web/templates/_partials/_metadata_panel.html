@@ -123,11 +123,18 @@ Contexto: ver apps.documents.forms.metadata_panel_context.
         <span id="metadata-loading" class="htmx-indicator t-mono"
               style="font-size:10px; color:var(--t-ink-3);">gerando…</span>
       </div>
-      {% if metadata.custo_estimado_usd %}
-        <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0;">
-          Custo estimado: US$ {{ metadata.custo_estimado_usd }}
-        </p>
-      {% endif %}
+      {% with custo=metadata.custo_estimado_usd %}
+        {% if custo is not None %}
+          <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0;">
+            Custo estimado: US$ {{ custo }}
+          </p>
+        {% elif metadata.gerado_por_ia and metadata.modelo_ia %}
+          {# Modelo fora da tabela de precos (apps.core.precos): local/institucional. #}
+          <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0;">
+            Custo estimado: sem custo (modelo local)
+          </p>
+        {% endif %}
+      {% endwith %}
     </form>
   {% endif %}
 

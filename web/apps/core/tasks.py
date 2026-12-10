@@ -17,7 +17,7 @@ from .contexto import montar_contexto_delimitado
 from .delimitador import Delimitador
 from .iomat_client import IomatError, baixar_pdf, buscar_por_ano
 from .openai_client import ClassificacaoParseError, OpenAIClassifier
-from .precos import custo_usd
+from .precos import custo_usd, tem_preco
 
 logger = logging.getLogger(__name__)
 
@@ -200,6 +200,11 @@ def process_search_job(self, search_job_id: int) -> None:
         stage_download.iniciar(total=0, mensagem="baixando relevantes e duvidosos")
 
         classifier = OpenAIClassifier(api_key=api_key, model=modelo, base_url=base_url)
+        if profile.provider == profile.Provider.OPENAI and not tem_preco(modelo):
+            logger.warning(
+                "Modelo %s sem preco em OPENAI_PRECOS_POR_MODELO: a busca %s fica sem custo estimado.",
+                modelo, job.pk,
+            )
         pdf_dir = _pdf_dir()
         # Contexto multipagina: expande paginas vizinhas ate as fronteiras do ato.
         # Por padrao classificamos a pagina isolada (maior concordancia com humano).
@@ -360,8 +365,8 @@ def process_search_job(self, search_job_id: int) -> None:
             )
 
             if (idx + 1) % 5 == 0:
-                if profile.provider == profile.Provider.OPENAI:
-                    job.custo_estimado_usd = custo_usd(tokens_in_total, tokens_out_total, modelo)
+                # Regra unica (apps.core.precos): modelo sem preco -> None (sem custo).
+                job.custo_estimado_usd = custo_usd(tokens_in_total, tokens_out_total, modelo)
                 job.save(update_fields=[
                     "total_relevantes", "total_duvidosos", "total_descartados",
                     "total_erros", "total_reaproveitados", "custo_estimado_usd",
@@ -400,10 +405,7 @@ def process_search_job(self, search_job_id: int) -> None:
         stage_revisao.save(update_fields=["itens_total", "mensagem"])
 
         # ---------------- FINALIZACAO ----------------
-        if profile.provider == profile.Provider.OPENAI:
-            job.custo_estimado_usd = custo_usd(tokens_in_total, tokens_out_total, modelo)
-        else:
-            job.custo_estimado_usd = None
+        job.custo_estimado_usd = custo_usd(tokens_in_total, tokens_out_total, modelo)
         job.status = SearchJob.Status.CONCLUIDO
         job.fase_atual = "Concluído"
         job.mensagem_progresso = (

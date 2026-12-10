@@ -1,0 +1,81 @@
+{# Resultado da linha do tempo (contagem + mini-grafico por ano + lista). Trocado pelo HTMX  #}
+{# quando os filtros mudam: apps.public.views.home devolve so este parcial.               #}
+{% load l10n %}
+<div id="linha-resultado">
+  {% if linha %}
+    <p class="t-mono" style="font-size:11px; color:var(--t-ink-3); margin:0 0 10px;" aria-live="polite">
+      {% if linha.tem_filtro %}
+        {{ linha.total }} de {{ linha.total_geral }} ato{{ linha.total_geral|pluralize }}
+      {% else %}
+        {{ linha.total }} ato{{ linha.total|pluralize }}
+      {% endif %}
+    </p>
+
+    {# ---- Atos por ano (eixo fixo: todos os anos com ato publico) ---- #}
+    <div class="linha-hist" role="img"
+         aria-label="Atos por ano, {{ linha.ano_min }} a {{ linha.ano_max }}. A lista abaixo traz os mesmos dados.">
+      {% for b in linha.barras %}
+        {% if b.n %}
+          <a class="linha-col" href="#ano-{{ b.ano }}"
+             title="{{ b.ano }}: {{ b.n }} ato{{ b.n|pluralize }}"
+             aria-label="{{ b.ano }}: {{ b.n }} ato{{ b.n|pluralize }}">
+            <span class="linha-barra" style="height:{{ b.altura }}%;"></span>
+          </a>
+        {% else %}
+          <span class="linha-col" title="{{ b.ano }}: nenhum ato"></span>
+        {% endif %}
+      {% endfor %}
+    </div>
+    <div class="linha-eixo" aria-hidden="true">
+      {% for t in linha.ticks %}
+        <span style="left:{{ t.pos|unlocalize }}%;">{{ t.ano }}</span>
+      {% endfor %}
+    </div>
+
+    {# ---- Lista por ano ---- #}
+    {% if linha.grupos %}
+      <div class="linha-lista" tabindex="0" aria-label="Atos em ordem cronológica">
+        {% for g in linha.grupos %}
+          <section class="linha-ano" id="ano-{{ g.ano }}">
+            <h3 class="linha-ano-cab">
+              <span>{{ g.ano }}</span>
+              {% if g.n_atos %}
+                <span class="t-mono">{{ g.n_atos }} ato{{ g.n_atos|pluralize }}</span>
+              {% endif %}
+            </h3>
+            <ol class="linha-entradas">
+              {% for e in g.entradas %}
+                {% if e.tipo == "marco" %}
+                  <li class="linha-item linha-marco">
+                    <span class="linha-data t-mono">{{ e.data|date:"d/m/Y" }}</span>
+                    <div>
+                      <span class="linha-marco-rot t-mono">◆ Marco nacional</span>
+                      <p class="linha-titulo">{{ e.titulo }}</p>
+                    </div>
+                  </li>
+                {% else %}
+                  <li class="linha-item">
+                    <span class="linha-data t-mono">
+                      {% if e.data_exata %}{{ e.data|date:"d/m/Y" }}{% else %}{{ e.ano }}{% endif %}
+                    </span>
+                    <div>
+                      {% if e.tipo_ato %}<span class="linha-tipo t-mono">{{ e.tipo_ato }}</span>{% endif %}
+                      <p class="linha-titulo"><a href="{{ e.url }}">{{ e.titulo }}</a></p>
+                      {% if e.ente %}<p class="linha-ente t-mono">{{ e.ente }}</p>{% endif %}
+                      {% if e.descricao %}<p class="linha-desc">{{ e.descricao }}</p>{% endif %}
+                      <a class="linha-ver t-mono" href="{{ e.url }}" tabindex="-1" aria-hidden="true">ver documento →</a>
+                    </div>
+                  </li>
+                {% endif %}
+              {% endfor %}
+            </ol>
+          </section>
+        {% endfor %}
+      </div>
+    {% else %}
+      <p style="font-size:12px; color:var(--t-ink-3); margin:16px 0 0;">
+        Nenhum ato encontrado com esses filtros.
+      </p>
+    {% endif %}
+  {% endif %}
+</div>

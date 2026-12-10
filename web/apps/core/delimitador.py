@@ -9,10 +9,12 @@ Validado em 30 casos com gabarito humano: gpt-oss:20b acertou ~87%, com erros
 majoritariamente "seguros" (1 pagina a mais/menos), nunca arrastando atos distintos
 de forma a inflar falsos positivos.
 
-Config (settings):
-  DELIMITADOR_BASE_URL   - ex: "https://tutoria.cba.ifmt.edu.br"
-  DELIMITADOR_API_KEY    - chave do OpenWebUI
+Config (settings, lidos de variaveis de ambiente):
+  DELIMITADOR_BASE_URL   - ex: "https://<servidor-openwebui>" ou "http://localhost:11434"
+                           (Ollama local). Vazio = delimitador desligado.
+  DELIMITADOR_API_KEY    - chave do OpenWebUI (opcional no Ollama local)
   DELIMITADOR_MODELO     - ex: "gpt-oss:20b"
+  DELIMITADOR_ENDPOINT   - "/ollama/api/chat" (via OpenWebUI) ou "/api/chat" (Ollama local)
   DELIMITADOR_VERIFY_SSL - bool (default False; o servidor institucional tem cert invalido)
 """
 from __future__ import annotations
@@ -91,7 +93,8 @@ class Delimitador:
 
     @property
     def configurado(self) -> bool:
-        return bool(self.base_url and self.api_key and self.modelo)
+        # A chave e opcional: o Ollama local nao exige autenticacao; o OpenWebUI exige.
+        return bool(self.base_url and self.modelo)
 
     @staticmethod
     def _extrai_conteudo(j: dict) -> str:
@@ -105,7 +108,9 @@ class Delimitador:
 
     def _chat(self, user: str, timeout: int = 300, retries: int = 2) -> str:
         url = f"{self.base_url}{self.endpoint}"
-        headers = {"Authorization": f"Bearer {self.api_key}", "Content-Type": "application/json"}
+        headers = {"Content-Type": "application/json"}
+        if self.api_key:  # so manda autenticacao quando ha chave (OpenWebUI)
+            headers["Authorization"] = f"Bearer {self.api_key}"
         payload = {
             "model": self.modelo,
             "messages": [

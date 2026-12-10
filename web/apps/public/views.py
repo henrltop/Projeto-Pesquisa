@@ -9,8 +9,16 @@ from apps.dashboard.views import _construir_heatmap
 from apps.documents.models import Classification, Document
 from apps.reviews.models import Review
 
+from .linha_do_tempo import montar_linha_do_tempo
+
 
 def home(request):
+    # ---- Linha do tempo (filtros na querystring). Pedido do HTMX dos filtros: devolve so a
+    # lista, sem recalcular o resto da pagina. ----
+    linha = montar_linha_do_tempo(request.GET)
+    if request.htmx and request.htmx.target == "linha-resultado":
+        return render(request, "public/_linha_resultado.html", {"linha": linha})
+
     # ---- KPIs agregados ----
     total_processados = Document.objects.count()
     relevantes_ia = (
@@ -94,6 +102,7 @@ def home(request):
             "faixa": faixa,
             "cobertura": cobertura,
             "heatmap": heatmap,
+            "linha": linha,
             "top_tipos": top_tipos,
             "decadas": decadas,
             "max_decada": max_decada,

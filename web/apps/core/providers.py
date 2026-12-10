@@ -14,6 +14,12 @@ class ProviderError(Exception):
     pass
 
 
+def _verificar_ssl_openwebui() -> bool:
+    """settings.OPENWEBUI_VERIFY_SSL (variavel de ambiente; padrao: desligada)."""
+    from django.conf import settings
+    return getattr(settings, "OPENWEBUI_VERIFY_SSL", False)
+
+
 def _openai_models(api_key: str) -> list[str]:
     r = requests.get(
         "https://api.openai.com/v1/models",
@@ -38,7 +44,7 @@ def _openwebui_models(api_key: str, base_url: str) -> list[str]:
                 url,
                 headers={"Authorization": f"Bearer {api_key}"},
                 timeout=15,
-                verify=False,  # OpenWebUI institucional (IFMT) tem cert SSL invalido
+                verify=_verificar_ssl_openwebui(),  # cert do OpenWebUI institucional e invalido
             )
         except requests.RequestException as exc:
             ultimo_erro = f"{url}: {exc}"

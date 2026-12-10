@@ -113,3 +113,22 @@ def documentos_aprovados_das_buscas(busca_ids) -> QuerySet[Document]:
         .select_related("metadata")
         .order_by("ano", "edicao_id", "pagina")
     )
+
+
+def documentos_publicos_qs() -> QuerySet[Document]:
+    """Documentos com pagina publica: ULTIMA revisao humana favoravel (Review.RELEVANTES) e
+    metadados ja gerados -- o mesmo criterio de apps.documents.views._documento_eh_publico
+    (que usa doc.review_final), em forma de consulta. Usado pela linha do tempo da home
+    publica: um ato aprovado e depois rejeitado nao pode aparecer com link para um 404."""
+    ultima_decisao = (
+        Review.objects
+        .filter(document=OuterRef("pk"))
+        .order_by("-created_at")
+        .values("decisao")[:1]
+    )
+    return (
+        Document.objects
+        .annotate(decisao_final=Subquery(ultima_decisao))
+        .filter(decisao_final__in=Review.RELEVANTES, metadata__isnull=False)
+        .select_related("metadata")
+    )
